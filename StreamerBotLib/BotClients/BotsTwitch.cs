@@ -789,7 +789,7 @@ namespace StreamerBotLib.BotClients
 
         #region Twitch Helix Calls
 
-        public static bool ConfirmHelixApiObjects()
+        public bool ConfirmHelixApiObjects()
         {
             LogWriter.DebugLog("ConfirmHelixApiObjects", DebugLogTypes.TwitchBots, "Confirming the Helix API objects are constructed and valid.");
             return

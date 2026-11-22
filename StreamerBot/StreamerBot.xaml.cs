@@ -95,12 +95,16 @@ namespace StreamerBot
             Controller.OnStreamOnline += BotController_OnLiveStreamStarted;
             Controller.OnStreamOffline += BotController_OnLiveStreamStopped;
             Controller.OnStreamCategoryChanged += BotEvents_GetChannelGameName;
+            Controller.InternalBrowserOpen += Controller_InternalBrowserOpen;
             Controller.InvalidAuthorizationToken += Controller_InvalidAuthorizationToken;
-            Controller.TokensInitialized += Controller_TokensInitializedAsync;
-
 
             NotifyExpiredCredentials += BotWindow_NotifyExpiredCredentials;
             VerifyNewVersion += StreamerBotWindow_VerifyNewVersion;
+        }
+
+        private void Controller_InternalBrowserOpen1(object sender, InternalBrowserOpenEventArgs e)
+        {
+            throw new NotImplementedException();
         }
 
         #endregion

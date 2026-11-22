@@ -15,16 +15,15 @@ namespace StreamerBotLib.Models.BotManagement
                 if (Authorized)
                 {
                     await twitchBots.InitializeHelix();
-                    ApiReady = BotsTwitch.ConfirmHelixApiObjects();
+                    BuildApi = twitchBots.ConfirmHelixApiObjects();
                 }
-                return ApiReady;
+                return BuildApi;
             }).ConfigureAwait(false);
-
         }
 
         public override Task<bool> TryCheckApiReadyAsync()
         {
-            return ApiReady ? Task.FromResult(true) : Task.FromResult(false);
+            return BuildApi ? Task.FromResult(true) : Task.FromResult(false);
         }
 
         public override Task<bool> TryCheckAuthorizeAsync()

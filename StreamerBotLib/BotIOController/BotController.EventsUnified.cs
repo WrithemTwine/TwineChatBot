@@ -10,11 +10,80 @@ using StreamerBotLib.Systems;
 using StreamerBotLib.Systems.Overlay.Enums;
 
 using System.Diagnostics;
+using System.Windows;
 
 namespace StreamerBotLib.BotIOController
 {
     public partial class BotController
     {
+        #region Bot Authentication
+
+        /// <summary>
+        /// Interface method to request Twitch to provide an access/refresh token with the newly obtained authentication code.
+        /// </summary>
+        /// <param name="clientId">The client Id for the authentication code we need to activate.</param>
+        /// <param name="NoScopes">True specifies the current authorization is for the no-scopes access token credential.</param>
+        /// <param name="OpenBrowser">A callback method to open the browser for authentication.</param>
+        /// <param name="AuthenticationFinished">A callback method once the bot concludes using the auth code to get an access/refresh token.</param>
+        public void OauthTokenAuthCodeAuthorize(Platform platform, string clientId, bool NoScopes)
+        {
+            LogWriter.DebugLog("OauthTokenAuthCodeAuthorize", DebugLogTypes.BotController, $"Received request to activate a {platform} authorization code for a specific client Id, which returns an initial access token and a refresh token to begin accessing {platform}.");
+
+            if (platform == Platform.Twitch)
+            {
+                BotsTwitch.TwitchActivateAuthCode(clientId, NoScopes, TwitchAuth_PopupURLAuth, () => PerformBotOperation(BotOperationTypes.BuildApi, Platform.Twitch));
+            }
+        }
+
+        private void TwitchAuth_PopupURLAuth(string URL)
+        {
+            Task.Run(async () =>
+            {
+                LogWriter.DebugLog("TwitchAuth_PopupURLAuth", DebugLogTypes.GUIBotComs, $"Twitch Auth URL: {URL}");
+
+                if (URL == LocalizedMsgSystem.GetVar(Msg.MsgTwitchAuthFailedAuthentication))
+                {
+                    MessageBox.Show($"Twitch Authentication Code", LocalizedMsgSystem.GetVar(Msg.MsgTwitchAuthFailedAuthentication));
+                }
+                else
+                {
+                    BasePopupURL_Browser(OptionFlags.TwitchAuthUseInternalBrowser, URL, "TwitchAuth_PopupURLAuth");
+                }
+            });
+        }
+
+        /// <summary>
+        /// General popup web browser, primarily for authenticating application authorization.
+        /// </summary>
+        /// <param name="UseInternalBrowser">A flag to use an internal GUI browser.</param>
+        /// <param name="URL">The URL to open.</param>
+        /// <param name="FromMethod">The originating method, for try-catch exception logging.</param>
+        private void BasePopupURL_Browser(bool UseInternalBrowser, string URL, string FromMethod)
+        {
+            try
+            {
+                // use the user's choice - internal app browser
+                if (UseInternalBrowser)
+                {
+                    InternalBrowserOpen?.Invoke(this, new(URL));
+                }
+                else
+                { // use User's default browser
+                    Process startBrowser = new();
+                    startBrowser.StartInfo.UseShellExecute = true;
+                    startBrowser.StartInfo.FileName = $"\"{URL}\"";
+                    _ = startBrowser.Start();
+                }
+            }
+            catch (Exception Ex)
+            {
+                LogWriter.LogException(Ex, FromMethod);
+            }
+        }
+
+        #endregion
+
+
         #region Handle Bot Events
 
         #region Bot Status Updates

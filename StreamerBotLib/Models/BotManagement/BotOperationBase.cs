@@ -12,7 +12,7 @@ namespace StreamerBotLib.Models.BotManagement
                 {
                     BotOperationTypes.ReadyToAuthorize => ReadyToAuthorize,
                     BotOperationTypes.Authorize => Authorized,
-                    BotOperationTypes.ApiReady => ApiReady,
+                    BotOperationTypes.BuildApi => BuildApi,
                     BotOperationTypes.BotsActive => BotsActive,
                     BotOperationTypes.UseSecondAccount => UseSecondAccount,
                     _ => throw new ArgumentOutOfRangeException(nameof(operationType), operationType, null)
@@ -31,8 +31,8 @@ namespace StreamerBotLib.Models.BotManagement
                 case BotOperationTypes.Authorize:
                     output = await TryCheckAuthorizeAsync();
                     break;
-                case BotOperationTypes.ApiReady:
-                    output = await TryCheckApiReadyAsync();
+                case BotOperationTypes.BuildApi:
+                    output = await TryBuildApiAsync();
                     break;
                 case BotOperationTypes.BotsActive:
                     output = await TryCheckBotsActiveAsync();
@@ -68,7 +68,7 @@ namespace StreamerBotLib.Models.BotManagement
         /// Specifies whether the API is built and ready</summary>
         /// <value><c>true</c> the API is ready <br />
         /// <c>false</c> the API is not ready</value>
-        public bool ApiReady { get; protected set; } = false;
+        public bool BuildApi { get; protected set; } = false;
         /// <summary>
         /// Specifies whether the bots are active</summary>
         /// <value><c>true</c> the bots are active <br />

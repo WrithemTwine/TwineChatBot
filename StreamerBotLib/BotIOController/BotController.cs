@@ -1,4 +1,5 @@
 ﻿using StreamerBotLib.BotClients;
+using StreamerBotLib.BotClients.Twitch;
 using StreamerBotLib.BotClients.Twitch.TwitchLib.Events.ClipService;
 using StreamerBotLib.BotClients.Twitch.TwitchLib.Events.EventSub;
 using StreamerBotLib.Models.BotManagement;
@@ -29,7 +30,7 @@ namespace StreamerBotLib.BotIOController
 
         public event EventHandler<PostChannelMessageEventArgs> OutputSentToBots;
         public event EventHandler<InvalidAccessTokenEventArgs> InvalidAuthorizationToken;
-        public event EventHandler TokensInitialized;
+        public event EventHandler<BotPlatformEventArgs> TokensInitialized;
 
         public event EventHandler OnStreamOnline;
         public event EventHandler<FindChannelCategoryEventArgs> OnStreamCategoryChanged;
@@ -37,6 +38,7 @@ namespace StreamerBotLib.BotIOController
 
         internal event EventHandler OnBulkFollowerStarted;
         public event EventHandler<BotStartStopEventArgs> BotStatusChanged;
+        public event EventHandler<InternalBrowserOpenEventArgs> InternalBrowserOpen;
 
         private readonly Dictionary<Platform, bool> PlatformOnlineStatus = new(from Platform P in Enum.GetValues<Platform>()
                                   select new KeyValuePair<Platform, bool>(P, false));
@@ -140,7 +142,7 @@ namespace StreamerBotLib.BotIOController
         {
             TwitchBots = new();
             TwitchBots.BotEvent += HandleBotEvent;
-            BotsTwitch.StaticBotEvent += HandleStaticBotEvent;
+            BotsBase.StaticBotEvent += HandleStaticBotEvent;
 
             TwitchBots.NotifyAdSoon += TwitchBots_NotifyAdSoon;
             TwitchBots.NotifyAdStarted += TwitchBots_NotifyAdStarted;
@@ -170,6 +172,14 @@ namespace StreamerBotLib.BotIOController
             BotOperationStatus.Clear();
             BotOperationStatus.Add(new BotOperationTwitch(TwitchBots, Platform.Twitch));
             BotOperationStatus.Add(new BotOperationService(OverlayServerBot, Platform.Service));
+
+
+            BotPlatformActionDictionary = new()
+            {
+                {Platform.Twitch, new BotPlatformActions(()=>TwitchBots.StartAutoBots(), (bot)=> TwitchBots.StartBots(bot), (bot)=>TwitchBots.StopBots(bot) )},
+                {Platform.Service, new(()=>OverlayServerBot.StartAutoBot(), (bot)=>OverlayServerBot.StartBot(), (bot)=>OverlayServerBot.StopBot()) }
+            };
+
         }
 
         #endregion
@@ -191,7 +201,7 @@ namespace StreamerBotLib.BotIOController
 
         private void TwitchBots_OnTwitchTokensInitialized(object sender, EventArgs e)
         {
-            TokensInitialized?.Invoke(this, new());
+            TokensInitialized?.Invoke(this, new() { Platform = Platform.Twitch, Bots = Bots.Default });
             GetUserCategory();
         }
 
@@ -952,20 +962,7 @@ namespace StreamerBotLib.BotIOController
             }
         }
 
-        /// <summary>
-        /// Interface method to request Twitch to provide an access/refresh token with the newly obtained authentication code.
-        /// </summary>
-        /// <param name="clientId">The client Id for the authentication code we need to activate.</param>
-        /// <param name="NoScopes">True specifies the current authorization is for the no-scopes access token credential.</param>
-        /// <param name="OpenBrowser">A callback method to open the browser for authentication.</param>
-        /// <param name="AuthenticationFinished">A callback method once the bot concludes using the auth code to get an access/refresh token.</param>
-        public static void TwitchTokenAuthCodeAuthorize(string clientId, bool NoScopes, Action<string> OpenBrowser, Action AuthenticationFinished)
-        {
-            LogWriter.DebugLog("TwitchTokenAuthCodeAuthorize", DebugLogTypes.BotController, "Received request to activate " +
-                "a Twitch authorization code for a specific client Id, which returns an initial access token and a refresh token to begin accessing Twitch.");
-
-            BotsTwitch.TwitchActivateAuthCode(clientId, NoScopes, OpenBrowser, AuthenticationFinished);
-        }
+        
 
         /// <summary>
         /// Interface method to ask the bot(s) to create a clip; which asks Twitch to create a clip.

@@ -11,8 +11,8 @@ namespace StreamerBotLib.Models.BotManagement
         {
             return Task.Run(() =>
             {
-                ApiReady = true;
-                return ApiReady;
+                BuildApi = true;
+                return BuildApi;
             });
         }
 
@@ -20,8 +20,8 @@ namespace StreamerBotLib.Models.BotManagement
         {
             return Task.Run(() =>
             {
-                ApiReady = true;
-                return ApiReady;
+                BuildApi = true;
+                return BuildApi;
             });
         }
 

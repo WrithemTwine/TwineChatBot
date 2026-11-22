@@ -14,6 +14,7 @@
 		<EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
 		<GenerateDocumentationFile>False</GenerateDocumentationFile>
 		<Copyright>2026</Copyright>
+		<NoWarn>CA1822</NoWarn>
 		<Configurations>Debug;Release;Release_Sqlite;Release_PostGre;Release_KNet;Release_Cosmos;Release_MySql;Release_SqlServer;Debug_ViewXAML;Release_PomeloMySql;Debug_EFEETesting;Update_Nuget_Only</Configurations>
 		<PlatformTarget>x64</PlatformTarget>
 	</PropertyGroup>

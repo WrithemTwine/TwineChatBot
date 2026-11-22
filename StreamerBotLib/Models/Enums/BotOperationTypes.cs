@@ -4,7 +4,7 @@
     {
         ReadyToAuthorize,
         Authorize,
-        ApiReady,
+        BuildApi,
         CheckApiReady,
         BotsActive,
         SingleBotActive,

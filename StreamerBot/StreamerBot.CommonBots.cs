@@ -1,4 +1,5 @@
-﻿using StreamerBotLib.Models.BotManagement;
+﻿using StreamerBotLib.BotIOController;
+using StreamerBotLib.Models.BotManagement;
 using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Static;
 
@@ -35,6 +36,47 @@ namespace StreamerBot
                 }
             }
         }
+
+
+        #region Bot Authorizations
+
+        #region Twitch Authorization
+
+        private void Button_TwitchAuthCode_ApproveBotURL(object sender, RoutedEventArgs e)
+        {
+            Twitch_AuthCode_Button_AuthorizeStreamer.IsEnabled = false;
+
+            Controller.OauthTokenAuthCodeAuthorize(Platform.Twitch, OptionFlags.TwitchAuthBotClientId, false);
+            Dispatcher.BeginInvoke(() =>
+            {
+                StatusBar_TwitchAuth_BotAuthCodeInvalid.Visibility = Visibility.Collapsed;
+            });
+        }
+
+        private void Button_TwitchAuthCode_NoScopes_ApproveURL(object sender, RoutedEventArgs e)
+        {
+            Twitch_AuthCode_NoScopes_Button_AuthorizeStreamer.IsEnabled = false;
+
+            Controller.OauthTokenAuthCodeAuthorize(Platform.Twitch, OptionFlags.TwitchAuthBotClientId, true);
+            Dispatcher.BeginInvoke(() =>
+            {
+                StatusBar_TwitchAuth_NoScopesAuthCodeInvalid.Visibility = Visibility.Collapsed;
+            });
+        }
+
+        private void Button_TwitchAuthCode_ApproveStreamerURL(object sender, RoutedEventArgs e)
+        {
+            Twitch_AuthCode_Button_AuthorizeBot.IsEnabled = false;
+
+            Controller.OauthTokenAuthCodeAuthorize(Platform.Twitch, OptionFlags.TwitchAuthStreamerClientId, false);
+            Dispatcher.BeginInvoke(() =>
+            {
+                StatusBar_TwitchAuth_StreamerAuthCodeInvalid.Visibility = Visibility.Collapsed;
+            });
+        }
+        #endregion
+
+        #endregion
 
     }
 }

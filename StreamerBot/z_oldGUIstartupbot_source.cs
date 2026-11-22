@@ -19,6 +19,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -497,6 +498,116 @@ namespace StreamerBot
                 }
             }
         }
+
+
+        private void Button_TwitchAuthCode_ApproveBotURL(object sender, RoutedEventArgs e)
+        {
+            Twitch_AuthCode_Button_AuthorizeStreamer.IsEnabled = false;
+
+            BotController.TwitchTokenAuthCodeAuthorize(OptionFlags.TwitchAuthBotClientId, false, TwitchAuth_PopupURLAuth,
+                async () => { await AuthenticatedAttemptToStartBotsAsync(); });
+            Dispatcher.BeginInvoke(() =>
+            {
+                StatusBar_TwitchAuth_BotAuthCodeInvalid.Visibility = Visibility.Collapsed;
+            });
+        }
+
+        private void Button_TwitchAuthCode_NoScopes_ApproveURL(object sender, RoutedEventArgs e)
+        {
+            Twitch_AuthCode_NoScopes_Button_AuthorizeStreamer.IsEnabled = false;
+
+            BotController.TwitchTokenAuthCodeAuthorize(OptionFlags.TwitchAuthBotClientId, true, TwitchAuth_PopupURLAuth,
+                async () => { await AuthenticatedAttemptToStartBotsAsync(); });
+            Dispatcher.BeginInvoke(() =>
+            {
+                StatusBar_TwitchAuth_NoScopesAuthCodeInvalid.Visibility = Visibility.Collapsed;
+            });
+        }
+
+        private void Button_TwitchAuthCode_ApproveStreamerURL(object sender, RoutedEventArgs e)
+        {
+            Twitch_AuthCode_Button_AuthorizeBot.IsEnabled = false;
+
+            BotController.TwitchTokenAuthCodeAuthorize(OptionFlags.TwitchAuthStreamerClientId, false, TwitchAuth_PopupURLAuth,
+                async () => { await AuthenticatedAttemptToStartBotsAsync(); });
+            Dispatcher.BeginInvoke(() =>
+            {
+                StatusBar_TwitchAuth_StreamerAuthCodeInvalid.Visibility = Visibility.Collapsed;
+            });
+        }
+
+        private void TwitchAuth_PopupURLAuth(string URL)
+        {
+            Task.Run(async () =>
+            {
+                LogWriter.DebugLog("TwitchAuth_PopupURLAuth", DebugLogTypes.GUIBotComs, $"Twitch Auth URL: {URL}");
+
+                if (URL == LocalizedMsgSystem.GetVar(Msg.MsgTwitchAuthFailedAuthentication))
+                {
+                    MessageBox.Show($"Twitch Authentication Code", LocalizedMsgSystem.GetVar(Msg.MsgTwitchAuthFailedAuthentication));
+                    await TwitchCheckFocusAsync();
+                }
+                else
+                {
+                    try
+                    {
+                        // use the user's choice - internal app browser
+                        if (OptionFlags.TwitchAuthUseInternalBrowser)
+                        {
+                            AuthWebBrowser authWebBrowser = new();
+                            authWebBrowser.Show();
+                            authWebBrowser.NavigateToURL(URL);
+                        }
+                        else
+                        { // use User's default browser
+                            Process startBrowser = new();
+                            startBrowser.StartInfo.UseShellExecute = true;
+                            startBrowser.StartInfo.FileName = $"\"{URL}\"";
+                            _ = startBrowser.Start();
+                        }
+                    }
+                    catch (Exception Ex)
+                    {
+                        LogWriter.LogException(Ex, "TwitchAuth_PopupURLAuth");
+                    }
+                }
+            });
+        }
+
+        /// <summary>
+        /// Handles when the authorization access failed and notifies the user to address the access error.
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void Controller_InvalidAuthorizationToken(object sender, InvalidAccessTokenEventArgs e)
+        {
+            Dispatcher.BeginInvoke(async () =>
+            {
+                LogWriter.DebugLog("Controller_InvalidAuthorizationToken", DebugLogTypes.GUIBotComs, $"Twitch Auth invalid token for {e.BotType}, notifying user.");
+                switch (e.Platform)
+                {
+                    case Platform.Default:
+                        break;
+                    case Platform.Twitch:
+                        switch (e.BotType)
+                        {
+                            case BotType.BotAccount:
+                                StatusBar_TwitchAuth_BotAuthCodeInvalid.Visibility = Visibility.Visible;
+                                break;
+                            case BotType.StreamerAccount:
+                                StatusBar_TwitchAuth_StreamerAuthCodeInvalid.Visibility = Visibility.Visible;
+                                break;
+                        }
+                        break;
+                }
+
+                await TwitchCheckFocusAsync();
+            });
+        }
+
+
+
+
 
 
 
@@ -1363,79 +1474,8 @@ namespace StreamerBot
         }
 
 
-        private void Button_TwitchAuthCode_ApproveBotURL(object sender, RoutedEventArgs e)
-        {
-            Twitch_AuthCode_Button_AuthorizeStreamer.IsEnabled = false;
 
-            BotController.TwitchTokenAuthCodeAuthorize(OptionFlags.TwitchAuthBotClientId, false, TwitchAuth_PopupURLAuth,
-                async () => { await AuthenticatedAttemptToStartBotsAsync(); });
-            Dispatcher.BeginInvoke(() =>
-            {
-                StatusBar_TwitchAuth_BotAuthCodeInvalid.Visibility = Visibility.Collapsed;
-            });
-        }
 
-        private void Button_TwitchAuthCode_NoScopes_ApproveURL(object sender, RoutedEventArgs e)
-        {
-            Twitch_AuthCode_NoScopes_Button_AuthorizeStreamer.IsEnabled = false;
-
-            BotController.TwitchTokenAuthCodeAuthorize(OptionFlags.TwitchAuthBotClientId, true, TwitchAuth_PopupURLAuth,
-                async () => { await AuthenticatedAttemptToStartBotsAsync(); });
-            Dispatcher.BeginInvoke(() =>
-            {
-                StatusBar_TwitchAuth_NoScopesAuthCodeInvalid.Visibility = Visibility.Collapsed;
-            });
-        }
-
-        private void Button_TwitchAuthCode_ApproveStreamerURL(object sender, RoutedEventArgs e)
-        {
-            Twitch_AuthCode_Button_AuthorizeBot.IsEnabled = false;
-
-            BotController.TwitchTokenAuthCodeAuthorize(OptionFlags.TwitchAuthStreamerClientId, false, TwitchAuth_PopupURLAuth,
-                async () => { await AuthenticatedAttemptToStartBotsAsync(); });
-            Dispatcher.BeginInvoke(() =>
-            {
-                StatusBar_TwitchAuth_StreamerAuthCodeInvalid.Visibility = Visibility.Collapsed;
-            });
-        }
-
-        private void TwitchAuth_PopupURLAuth(string URL)
-        {
-            Task.Run(async () =>
-            {
-                LogWriter.DebugLog("TwitchAuth_PopupURLAuth", DebugLogTypes.GUIBotComs, $"Twitch Auth URL: {URL}");
-
-                if (URL == LocalizedMsgSystem.GetVar(Msg.MsgTwitchAuthFailedAuthentication))
-                {
-                    MessageBox.Show($"Twitch Authentication Code", LocalizedMsgSystem.GetVar(Msg.MsgTwitchAuthFailedAuthentication));
-                    await TwitchCheckFocusAsync();
-                }
-                else
-                {
-                    try
-                    {
-                        // use the user's choice - internal app browser
-                        if (OptionFlags.TwitchAuthUseInternalBrowser)
-                        {
-                            AuthWebBrowser authWebBrowser = new();
-                            authWebBrowser.Show();
-                            authWebBrowser.NavigateToURL(URL);
-                        }
-                        else
-                        { // use User's default browser
-                            Process startBrowser = new();
-                            startBrowser.StartInfo.UseShellExecute = true;
-                            startBrowser.StartInfo.FileName = $"\"{URL}\"";
-                            _ = startBrowser.Start();
-                        }
-                    }
-                    catch (Exception Ex)
-                    {
-                        LogWriter.LogException(Ex, "TwitchAuth_PopupURLAuth");
-                    }
-                }
-            });
-        }
 
         /// <summary>
         /// Callback method to call when the authentication is completed, and attempt to start any bots the user 
@@ -1447,36 +1487,7 @@ namespace StreamerBot
             await TwitchCheckFocusAsync();
         }
 
-        /// <summary>
-        /// Handles when the authorization access failed and notifies the user to address the access error.
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void Controller_InvalidAuthorizationToken(object sender, InvalidAccessTokenEventArgs e)
-        {
-            Dispatcher.BeginInvoke(async () =>
-            {
-                LogWriter.DebugLog("Controller_InvalidAuthorizationToken", DebugLogTypes.GUIBotComs, $"Twitch Auth invalid token for {e.BotType}, notifying user.");
-                switch (e.Platform)
-                {
-                    case Platform.Default:
-                        break;
-                    case Platform.Twitch:
-                        switch (e.BotType)
-                        {
-                            case BotType.BotAccount:
-                                StatusBar_TwitchAuth_BotAuthCodeInvalid.Visibility = Visibility.Visible;
-                                break;
-                            case BotType.StreamerAccount:
-                                StatusBar_TwitchAuth_StreamerAuthCodeInvalid.Visibility = Visibility.Visible;
-                                break;
-                        }
-                        break;
-                }
 
-                await TwitchCheckFocusAsync();
-            });
-        }
 
         private async Task TwitchCheckFocusAsync()
         {

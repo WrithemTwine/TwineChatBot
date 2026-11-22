@@ -1,8 +1,12 @@
 ﻿using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
+using StreamerBot.Web;
+
+using StreamerBotLib.Models.Events;
 using StreamerBotLib.Static;
 
+using System.Security.Policy;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -10,6 +14,23 @@ namespace StreamerBot
 {
     public partial class StreamerBotWindow
     {
+        #region Open internal browser
+
+        /// <summary>
+        /// Any listener or webpage handler for responses to authorizing 
+        /// Oauth codes should already be running before reaching this method.
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e">Contains the URL to open.</param>
+        private void Controller_InternalBrowserOpen(object sender, InternalBrowserOpenEventArgs e)
+        {
+            AuthWebBrowser authWebBrowser = new();
+            authWebBrowser.Show();
+            authWebBrowser.NavigateToURL(e.URL);
+        }
+
+        #endregion
+
         #region GitHub webpage
         /// <summary>
         /// Handles a WebView GUI control navigation, when it completes. The GitHub link resolves to a 

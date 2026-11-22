@@ -1,4 +1,5 @@
-﻿using StreamerBotLib.Models.BotManagement;
+﻿using StreamerBotLib.BotClients.Twitch;
+using StreamerBotLib.Models.BotManagement;
 using StreamerBotLib.Models.Enums;
 
 namespace StreamerBotLib.BotIOController
@@ -9,6 +10,8 @@ namespace StreamerBotLib.BotIOController
     public partial class BotController
     {
         private List<BotOperationBase> BotOperationStatus = [];
+
+        private Dictionary<Platform, BotPlatformActions> BotPlatformActionDictionary;
 
         public bool GetBotOperationStatus(Platform platform, BotOperationTypes botOperationType)
         {
@@ -30,48 +33,44 @@ namespace StreamerBotLib.BotIOController
             }
         }
 
+        private List<BotPlatformActions> PickActions(Platform p)
+        {
+            List<BotPlatformActions> pick = [];
+            if (p == Platform.Default)
+            {
+                pick.AddRange(BotPlatformActionDictionary.Values);
+            }
+            else
+            {
+                pick.Add(BotPlatformActionDictionary[p]);
+            }
+
+            return pick;
+        }
+
         public void StartBot(Platform p = Platform.Default, BotIdKey key = null)
         {
-            switch (p)
+            foreach(var item in PickActions(p))
             {
-                case Platform.Service:
-                    OverlayServerBot.StartBot();
-                    break;
-                case Platform.Twitch:
-                    TwitchBots.StartBots(key?.Bots);
-                    break;
-                case Platform.Default:
-                    OverlayServerBot.StartBot();
-                    TwitchBots.StartBots(null);
-                    break;
-                default:
-                    break;
+                item.StartBot.Invoke(key.Bots);
             }
         }
 
-        public void StartAutoBots()
+        public void StartAutoBots(Platform p = Platform.Default)
         {
-            OverlayServerBot.StartAutoBot();
-            TwitchBots.StartAutoBots();
+            foreach (var item in PickActions(p))
+            {
+                item.StartAutoBot.Invoke();
+            }
         }
 
         public void StopBot(Platform p = Platform.Default, BotIdKey key = null)
         {
-            switch (p)
+            foreach (var item in PickActions(p))
             {
-                case Platform.Service:
-                    OverlayServerBot.StopBot();
-                    break;
-                case Platform.Twitch:
-                    TwitchBots.StopBots(key?.Bots);
-                    break;
-                case Platform.Default:
-                    OverlayServerBot.StopBot();
-                    TwitchBots.StopBots(null);
-                    break;
-                default:
-                    break;
+                item.StopBot.Invoke(key.Bots);
             }
         }
+
     }
 }
