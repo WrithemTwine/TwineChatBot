@@ -25,16 +25,22 @@ namespace StreamerBotLib.Models.BotManagement
         public BotOperationTypes BotOperationType { get; set; }
 
         /// <summary>
-        /// specifies if this keyed item requires additional 'second account' treatment
+        /// specifies if this keyed item requires 
+        /// additional 'second account' treatment. <br />
+        /// <list type="bullet">
+        /// <item><code>null - ignored with labels</code></item>
+        /// <item><code>true - element is used if the "BotOperationBase.UseSecondAccount" platform requirement is also true</code></item>
+        /// <item><code>false - element is used if the "BotOperationBase.UseSecondAccount" platform requirement is also false</code></item>
+        /// </list>
         /// </summary>
-        public bool NeedSecondAccount { get; set; } = false;
+        public bool? NeedSecondAccount { get; set; } = null;
 
         public BotStatusCategory BotStatusCategory { get; set; }
         /// <summary>
         /// The value of the operation to determine visibility.<br />
         /// e.g. BotOperationTypes.Authorized, LabelOperationVisibility = false; <br /> Label.Visibility = Authorized==false ? Visibility.Visible : Visibility.Collapsed;
         /// </summary>
-        public bool LabelOperationVisibility { get; set; } = false;
+        public bool LabelOperationVisibility { get; set; } = true;
         /// <summary>
         /// A flag to specify using an automatically refreshed token. Primarily for help context in Label visibility (showing help for the user about automatic refreshing tokens or help for other authentication methods).
         /// </summary>

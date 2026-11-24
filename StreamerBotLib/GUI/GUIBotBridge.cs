@@ -38,35 +38,16 @@ namespace StreamerBotLib.GUI
 
         private void Controller_InvalidAuthorizationToken(object sender, InvalidAccessTokenEventArgs e)
         {
-            //Dispatcher.BeginInvoke(async () =>
-            //{
-            //    LogWriter.DebugLog("Controller_InvalidAuthorizationToken", DebugLogTypes.GUIBotComs, $"Twitch Auth invalid token for {e.BotType}, notifying user.");
-            //    switch (e.Platform)
-            //    {
-            //        case Platform.Default:
-            //            break;
-            //        case Platform.Twitch:
-            //            switch (e.BotType)
-            //            {
-            //                case BotType.BotAccount:
-            //                    StatusBar_TwitchAuth_BotAuthCodeInvalid.Visibility = Visibility.Visible;
-            //                    break;
-            //                case BotType.StreamerAccount:
-            //                    StatusBar_TwitchAuth_StreamerAuthCodeInvalid.Visibility = Visibility.Visible;
-            //                    break;
-            //            }
-            //            break;
-            //    }
+            StopAll(e.Platform);
 
-            //    await TwitchCheckFocusAsync();
-            //});
-
-            CheckUI();
+            CheckUI(e.Platform);
         }
-
 
         private void CheckUI(Platform platform = Platform.Default, Bots bots = Bots.Default)
         {
+            // the highest false operation, everything from 'minimum' and above is 'false' for GUI setup
+            BotOperationTypes minimum = BotOperationTypes.UseSecondAccount;
+
             // perform the action to set the property from the result of the action
             void PerformCheck(BotOperationTypes botOperationTypes)
             {
@@ -78,49 +59,109 @@ namespace StreamerBotLib.GUI
                 return Controller.GetBotOperationStatus(platform, botOperationTypes);
             }
 
+            PerformCheck(BotOperationTypes.UseSecondAccount);
+
             PerformCheck(BotOperationTypes.ReadyToAuthorize);
             if (!VerifyAction(BotOperationTypes.ReadyToAuthorize))
             { // the action failed, assess the GUI
-                // add UI updates
-                return;
+                minimum = BotOperationTypes.ReadyToAuthorize;
             }
             else
             {
-                // update the GUI from the affirmative action
+                PerformCheck(BotOperationTypes.Authorize);
+                if (!VerifyAction(BotOperationTypes.Authorize))
+                {// the action failed assess the GUI
+                    minimum = BotOperationTypes.Authorize;
+                }
+                else
+                {
+                    PerformCheck(BotOperationTypes.BuildApi);
+                    if (!VerifyAction(BotOperationTypes.BuildApi))
+                    {// the action failed assess the GUI
+                        minimum = BotOperationTypes.BuildApi;
+                    }
+                    else
+                    {
+                        PerformCheck(BotOperationTypes.CheckApiReady);
+                        if (!VerifyAction(BotOperationTypes.CheckApiReady))
+                        {// the action failed assess the GUI
+                            minimum = BotOperationTypes.CheckApiReady;
+                        } else
+                        {
+                            PerformCheck(BotOperationTypes.BotsActive);
+                            if (!VerifyAction(BotOperationTypes.BotsActive))
+                            {// the action failed assess the GUI
+                                minimum = BotOperationTypes.BotsActive;
+                            }
+                            else
+                            {
+                                PerformCheck(BotOperationTypes.SingleBotActive);
+                                if (!VerifyAction(BotOperationTypes.SingleBotActive))
+                                {// the action failed assess the GUI
+                                    minimum = BotOperationTypes.SingleBotActive;
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
-            PerformCheck(BotOperationTypes.Authorize);
-            if (!VerifyAction(BotOperationTypes.Authorize))
-            {// the action failed assess the GUI
-                // add UI updates
-                return;
-            }
-            else
+            UpdateGUI(platform, Controller.GetBotOperationStatus(platform, BotOperationTypes.UseSecondAccount), minimum, bots);
+
+        }
+
+        /// <summary>
+        /// Updates the GUI elements based on the provided minimum BotOperationTypes, everything 
+        /// <paramref name="MinAction"/> and higher will be marked and GUI updated as false.
+        /// </summary>
+        /// <param name="MinAction">The minimum <code>false</code> element.</param>
+        private void UpdateGUI(Platform platform, bool UseSecondAccount, BotOperationTypes MinAction, Bots bots = Bots.Default)
+        {
+            void AdjustElements(IEnumerable<BotRegistry> source, bool truth)
             {
+                foreach (var br in source)
+                {
+                    if (br.ElementType is Type rb && rb == typeof(RadioButton))
+                    { // isenabled is opposite the ischecked
+                        br.FrameworkElement.IsEnabled = ((RadioButton)br.FrameworkElement).IsChecked == false;
+                    }
+                    else
+                    {
+                        bool IsVisible =
+                            (br.BotIdKey.NeedSecondAccount == null // NeedSecondAccount == null, always true-Visible;
+                            || br.BotIdKey.NeedSecondAccount == UseSecondAccount) // NeedSecondAccount == UseSecondAccount - true result for proper visibility, false collapsed
+                            && (br.BotIdKey.LabelOperationVisibility == truth); // 
 
+                        br.FrameworkElement.Visibility = BotRegistry.SetVisibility(IsVisible);
+                        br.FrameworkElement.IsEnabled = truth == br.BotIdKey.LabelOperationVisibility;
+                    }
+                }
             }
 
-            PerformCheck(BotOperationTypes.BuildApi);
-            if (!VerifyAction(BotOperationTypes.BuildApi))
-            {// the action failed assess the GUI
-                // add UI updates
-                return;
-            }
-            else
+            BotOperationTypes currAction = BotOperationTypes.ReadyToAuthorize;
+
+            // true - GUI elements
+            do
             {
+                var Elements = ElementRegistry.Where(b => b.BotIdKey.IsSelected(platform, bots, currAction));
+                if(currAction != MinAction) // ignore the base case
+                {
+                    AdjustElements(Elements, true);
+                }
 
-            }
+                currAction++;
+            } while ((int)currAction < (int)MinAction);
 
-            PerformCheck(BotOperationTypes.CheckApiReady);
-            if (!VerifyAction(BotOperationTypes.CheckApiReady))
-            {// the action failed assess the GUI
-                // add UI updates
-                return;
-            }
-            else
+            currAction = MinAction;
+
+            do
             {
+                var Elements = ElementRegistry.Where(b => b.BotIdKey.IsSelected(platform, bots, currAction));
+                AdjustElements(Elements, false);
 
-            }
+                currAction++;
+            } while ((int)currAction < (int)BotOperationTypes.UseSecondAccount);
+
         }
 
         private void Controller_BotStatusChanged(object sender, BotStartStopEventArgs e)
@@ -168,13 +209,13 @@ namespace StreamerBotLib.GUI
         public void StartAll(Platform p = Platform.Default)
         {
             Controller.StartBot(p: p);
-            CheckUI();
+            CheckUI(p);
         }
 
         public void StopAll(Platform p = Platform.Default)
         {
             Controller.StopBot(p: p);
-            CheckUI();
+            CheckUI(p);
         }
 
         public void StartAuto()
@@ -208,7 +249,7 @@ namespace StreamerBotLib.GUI
                     }
                 }
 
-                CheckUI();
+                CheckUI(arg1, arg2);
             });
         }
 

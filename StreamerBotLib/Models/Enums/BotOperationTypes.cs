@@ -2,12 +2,12 @@
 {
     public enum BotOperationTypes
     {
-        ReadyToAuthorize,
-        Authorize,
-        BuildApi,
-        CheckApiReady,
-        BotsActive,
-        SingleBotActive,
-        UseSecondAccount
+        ReadyToAuthorize = 0,
+        Authorize = 1,
+        BuildApi = 2,
+        CheckApiReady = 3,
+        BotsActive = 4,
+        SingleBotActive = 5,
+        UseSecondAccount = 6
     }
 }

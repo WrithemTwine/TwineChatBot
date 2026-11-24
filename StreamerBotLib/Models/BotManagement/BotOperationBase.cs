@@ -43,6 +43,9 @@ namespace StreamerBotLib.Models.BotManagement
                 case BotOperationTypes.CheckApiReady:
                     output = await TryCheckApiReadyAsync();
                     break;
+                case BotOperationTypes.UseSecondAccount:
+                    output = await TrySetSecondAccountAsync();
+                    break;
                 default:
                     break;
             }
@@ -111,6 +114,7 @@ namespace StreamerBotLib.Models.BotManagement
         /// <returns><c>true</c> - active bot, <c>false</c> - inactive bot</returns>
         public abstract Task<bool> TryCheckBotsActiveAsync(Bots bot);
 
+        public abstract Task<bool> TrySetSecondAccountAsync();
         /// <summary>
         /// Determines if every string in the attached collection is null or whitespace.
         /// </summary>

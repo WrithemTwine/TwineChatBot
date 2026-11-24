@@ -232,21 +232,18 @@
                        Platform="Twitch"
                        BotType="BotAccount"
                        BotOperationType="ReadyToAuthorize"
-                       NeedSecondAccount="False"
                        LockAnyBotActive="True"
                        BotStatusCategory="Label" />
     <BOStatus:BotIdKey x:Key="BotIdKey_Twitch_Channel_Name"
                        Platform="Twitch"
                        BotType="BotAccount"
                        BotOperationType="ReadyToAuthorize"
-                       NeedSecondAccount="False"
                        LockAnyBotActive="True"
                        BotStatusCategory="Label" />
     <BOStatus:BotIdKey x:Key="BotIdKey_Twitch_Bot_ClientId"
                        Platform="Twitch"
                        BotType="BotAccount"
                        BotOperationType="ReadyToAuthorize"
-                       NeedSecondAccount="False"
                        LockAnyBotActive="True"
                        BotStatusCategory="Label" />
     <!-- Auto only: bot client secret -->
@@ -254,7 +251,6 @@
                        Platform="Twitch"
                        BotType="BotAccount"
                        BotOperationType="ReadyToAuthorize"
-                       NeedSecondAccount="False"
                        LockAnyBotActive="True"
                        BotStatusCategory="Label"
                        UseAutoToken="True" />
