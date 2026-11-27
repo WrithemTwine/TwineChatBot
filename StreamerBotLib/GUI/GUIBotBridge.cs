@@ -93,14 +93,6 @@ namespace StreamerBotLib.GUI
                             {// the action failed assess the GUI
                                 minimum = BotOperationTypes.BotsActive;
                             }
-                            else
-                            {
-                                PerformCheck(BotOperationTypes.SingleBotActive);
-                                if (!VerifyAction(BotOperationTypes.SingleBotActive))
-                                {// the action failed assess the GUI
-                                    minimum = BotOperationTypes.SingleBotActive;
-                                }
-                            }
                         }
                     }
                 }
@@ -143,7 +135,7 @@ namespace StreamerBotLib.GUI
             // true - GUI elements
             do
             {
-                var Elements = ElementRegistry.Where(b => b.BotIdKey.IsSelected(platform, bots, currAction));
+                var Elements = ElementRegistry.Where(b => b.BotIdKey.IsSelected(platform, bots, currAction, UseSecondAccount));
                 if(currAction != MinAction) // ignore the base case
                 {
                     AdjustElements(Elements, true);
@@ -156,7 +148,7 @@ namespace StreamerBotLib.GUI
 
             do
             {
-                var Elements = ElementRegistry.Where(b => b.BotIdKey.IsSelected(platform, bots, currAction));
+                var Elements = ElementRegistry.Where(b => b.BotIdKey.IsSelected(platform, bots, currAction, UseSecondAccount));
                 AdjustElements(Elements, false);
 
                 currAction++;
@@ -181,16 +173,15 @@ namespace StreamerBotLib.GUI
         {
             return Task.Run(() =>
             {
-                Controller.PerformBotOperation(botOperationTypes: BotOperationTypes.ReadyToAuthorize, bots: Bots.Default);
                 CheckUI();
             });
         }
 
-        public Task RefreshAuthStateAsync(PlatformID p)
+        public Task RefreshAuthStateAsync(Platform p)
         {
             return Task.Run(() =>
             {
-
+                CheckUI(p);
             });
         }
 

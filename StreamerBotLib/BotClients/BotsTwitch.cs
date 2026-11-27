@@ -822,6 +822,12 @@ namespace StreamerBotLib.BotClients
             return TwitchHelixBot.GetUserGameCategory(UserId: UserId, UserName: UserName);
         }
 
+        public void GetChannelPoints(string UserName)
+        {
+            LogWriter.DebugLog("GetChannelPoints", DebugLogTypes.GUIBotComs, $"Getting channel points for {UserName}.");
+            _ = TwitchHelixBot.GetUserCustomRewards(UserName: UserName);
+        }
+
         public static DateTime GetUserAccountAge(string UserId = null, string UserName = null)
         {
             LogWriter.DebugLog("GetUserAccountAge", DebugLogTypes.TwitchBots, "Performing a request to find an account age.");

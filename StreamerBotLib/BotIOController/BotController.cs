@@ -124,7 +124,7 @@ namespace StreamerBotLib.BotIOController
             SetBotOperations();
         }
 
-        public void SetupDataBot(EventHandler<EventArgs> OnLoadCompletedHandler)
+        private void SetupDataBot(EventHandler<EventArgs> OnLoadCompletedHandler)
         {
             DataBot = new();
             DataBot.SetLoadCompletedHandler(OnLoadCompletedHandler);
@@ -138,7 +138,7 @@ namespace StreamerBotLib.BotIOController
             DataBot.SetGetClipsHandler(HandleGetUserClips);
         }
 
-        public void SetupTwitchBots()
+        private void SetupTwitchBots()
         {
             TwitchBots = new();
             TwitchBots.BotEvent += HandleBotEvent;

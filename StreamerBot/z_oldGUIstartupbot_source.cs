@@ -14,6 +14,7 @@ using StreamerBotLib.Systems;
 
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -605,6 +606,114 @@ namespace StreamerBot
             });
         }
 
+        private async void TextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
+            if (Twitch_AuthCode_Button_AuthorizeBot != null)
+            {
+                await TwitchCheckFocusAsync();
+            }
+        }
+        private async void TextBox_TextChanged(object sender, TextCompositionEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
+            if (Twitch_AuthCode_Button_AuthorizeBot != null)
+            {
+                await TwitchCheckFocusAsync();
+            }
+        }
+        private async void TextBox_TextChanged(object sender, RoutedEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
+            if (Twitch_AuthCode_Button_AuthorizeBot != null)
+            {
+                await TwitchCheckFocusAsync();
+            }
+        }
+        /// <summary>
+        /// Every time a text box changes, relative to access credentials, call the TwitchCheckFocusAsync method, which checks the data entry for whether buttons can be enabled so the user can click them
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void TextBox_SourceUpdated(object sender, DataTransferEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_SourceUpdated", DebugLogTypes.GUIEvents, "Text box source updated, check Twitch button enable status.");
+
+            if (sender == TB_Twitch_AccessToken)
+            {
+                if (!string.IsNullOrEmpty(TB_Twitch_AccessToken.Text))
+                {
+                    OptionFlags.TwitchBotApproveScopes = OptionFlags.TwitchStreamerUseToken ?
+                        OptionFlags.CredentialsTwitchScopesDiffOauthBot : OptionFlags.CredentialsTwitchScopesOauthSame;
+                }
+            }
+            else if (sender == TB_TwitchStreamerAccessToken)
+            {
+                if (!string.IsNullOrEmpty(TB_TwitchStreamerAccessToken.Text))
+                {
+                    OptionFlags.TwitchStreamerScopesApproveScopes = OptionFlags.CredentialsTwitchScopesDiffOauthChannel;
+                }
+            }
+
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        private void JoinCollectionCheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            UserJoin curr = (sender as CheckBox).DataContext as UserJoin;
+
+            //guiDataManagerViews.JoinCollection.Remove(curr);
+
+            ((ObservableCollection<UserJoin>)LV_JoinList.ItemsSource).Remove(curr);
+        }
+
+        private void BotChat_SendButton_Click(object sender, RoutedEventArgs e)
+        {
+            GUITwitchBots.Send(TextBox_BotChat.Text);
+            TextBox_BotChat.Text = "";
+        }
+
+        private const int TwitchTokenRefreshDays = 53;
+
+        private void RefreshButton_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_RefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            TextBlock_ExpiredCredentialsMsg.Visibility = Visibility.Collapsed;
+            LogWriter.DebugLog("RefreshButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        private void RefreshButtonNoScopes_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_RefreshDate_NoScopes.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            TextBlock_ExpiredCredentialsMsg.Visibility = Visibility.Collapsed;
+            LogWriter.DebugLog("RefreshButtonNoScopes_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        private void RefreshStreamButton_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_StreamerRefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            TextBlock_ExpiredStreamerCredentialsMsg.Visibility = Visibility.Collapsed;
+            LogWriter.DebugLog("RefreshStreamButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        private void TextBox_TwitchBotLog_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            (sender as TextBox).ScrollToEnd();
+        }
+
+
+
 
 
 
@@ -1056,87 +1165,8 @@ namespace StreamerBot
 
 
 
-        private void TextBox_TwitchBotLog_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            (sender as TextBox).ScrollToEnd();
-        }
 
-        /// <summary>
-        /// Every time a text box changes, relative to access credentials, call the TwitchCheckFocusAsync method, which checks the data entry for whether buttons can be enabled so the user can click them
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void TextBox_SourceUpdated(object sender, DataTransferEventArgs e)
-        {
-            LogWriter.DebugLog("TextBox_SourceUpdated", DebugLogTypes.GUIEvents, "Text box source updated, check Twitch button enable status.");
-
-            if (sender == TB_Twitch_AccessToken)
-            {
-                if (!string.IsNullOrEmpty(TB_Twitch_AccessToken.Text))
-                {
-                    OptionFlags.TwitchBotApproveScopes = OptionFlags.TwitchStreamerUseToken ?
-                        OptionFlags.CredentialsTwitchScopesDiffOauthBot : OptionFlags.CredentialsTwitchScopesOauthSame;
-                }
-            }
-            else if (sender == TB_TwitchStreamerAccessToken)
-            {
-                if (!string.IsNullOrEmpty(TB_TwitchStreamerAccessToken.Text))
-                {
-                    OptionFlags.TwitchStreamerScopesApproveScopes = OptionFlags.CredentialsTwitchScopesDiffOauthChannel;
-                }
-            }
-
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-            TwitchCheckFocusAsync();
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-        }
-
-        private void JoinCollectionCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            UserJoin curr = (sender as CheckBox).DataContext as UserJoin;
-
-            //guiDataManagerViews.JoinCollection.Remove(curr);
-
-            ((ObservableCollection<UserJoin>)LV_JoinList.ItemsSource).Remove(curr);
-        }
-
-        private void BotChat_SendButton_Click(object sender, RoutedEventArgs e)
-        {
-            GUITwitchBots.Send(TextBox_BotChat.Text);
-            TextBox_BotChat.Text = "";
-        }
-
-        private const int TwitchTokenRefreshDays = 53;
-
-        private void RefreshButton_Click(object sender, RoutedEventArgs e)
-        {
-            Label_Twitch_RefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
-            TextBlock_ExpiredCredentialsMsg.Visibility = Visibility.Collapsed;
-            LogWriter.DebugLog("RefreshButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-            TwitchCheckFocusAsync();
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-        }
-
-        private void RefreshButtonNoScopes_Click(object sender, RoutedEventArgs e)
-        {
-            Label_Twitch_RefreshDate_NoScopes.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
-            TextBlock_ExpiredCredentialsMsg.Visibility = Visibility.Collapsed;
-            LogWriter.DebugLog("RefreshButtonNoScopes_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-            TwitchCheckFocusAsync();
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-        }
-
-        private void RefreshStreamButton_Click(object sender, RoutedEventArgs e)
-        {
-            Label_Twitch_StreamerRefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
-            TextBlock_ExpiredStreamerCredentialsMsg.Visibility = Visibility.Collapsed;
-            LogWriter.DebugLog("RefreshStreamButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-            TwitchCheckFocusAsync();
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-        }
+  
 
         #endregion
 
@@ -1424,30 +1454,7 @@ namespace StreamerBot
 
         #endregion
 
-        private async void TextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
-            if (Twitch_AuthCode_Button_AuthorizeBot != null)
-            {
-                await TwitchCheckFocusAsync();
-            }
-        }
-        private async void TextBox_TextChanged(object sender, TextCompositionEventArgs e)
-        {
-            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
-            if (Twitch_AuthCode_Button_AuthorizeBot != null)
-            {
-                await TwitchCheckFocusAsync();
-            }
-        }
-        private async void TextBox_TextChanged(object sender, RoutedEventArgs e)
-        {
-            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
-            if (Twitch_AuthCode_Button_AuthorizeBot != null)
-            {
-                await TwitchCheckFocusAsync();
-            }
-        }
+
 
         private async void Button_TwitchAuthToken_ReAuthorize(object sender, RoutedEventArgs e)
         {

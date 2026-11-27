@@ -1,4 +1,5 @@
 ﻿using StreamerBotLib.Models.Enums;
+using StreamerBotLib.Models.Statistics;
 using StreamerBotLib.Models.Users;
 using StreamerBotLib.Systems;
 

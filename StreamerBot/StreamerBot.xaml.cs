@@ -35,12 +35,16 @@ namespace StreamerBot
 
             Controller = new BotController(DataManage_OnLoadCompleted);
             GUIOverlayTypeAlerts = ActionSystem.GUIOverlayTypeAlerts;
-
+    
             InitializeComponent();
+
+
             SetTheme(); // adjust the theme, if user selected a different theme.
-            DataManagerViewLoaded();
 
             guiAppStats = Resources["AppStats"] as GUIAppStats;
+            GUIDataManagerViews = TryFindResource("DataViews") as GUIDataManagerViews;
+
+            DataManagerViewLoaded();
 
             BotStatusData = [];
             TabItem_Logs_BotStatus.DataContext = BotStatusData;
@@ -96,15 +100,12 @@ namespace StreamerBot
             Controller.OnStreamOffline += BotController_OnLiveStreamStopped;
             Controller.OnStreamCategoryChanged += BotEvents_GetChannelGameName;
             Controller.InternalBrowserOpen += Controller_InternalBrowserOpen;
-            Controller.InvalidAuthorizationToken += Controller_InvalidAuthorizationToken;
+        //    Controller.InvalidAuthorizationToken += Controller_InvalidAuthorizationToken;
 
             NotifyExpiredCredentials += BotWindow_NotifyExpiredCredentials;
             VerifyNewVersion += StreamerBotWindow_VerifyNewVersion;
-        }
 
-        private void Controller_InternalBrowserOpen1(object sender, InternalBrowserOpenEventArgs e)
-        {
-            throw new NotImplementedException();
+            RegisterChannelPoints();
         }
 
         #endregion

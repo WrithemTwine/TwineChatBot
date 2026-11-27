@@ -1,10 +1,15 @@
-﻿using StreamerBotLib.Models.BotManagement;
+﻿using StreamerBotLib.BotIOController;
+using StreamerBotLib.GUI.toDelete;
+using StreamerBotLib.Models.BotManagement;
 using StreamerBotLib.Models.Enums;
+using StreamerBotLib.Models.Users;
 using StreamerBotLib.Static;
 
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 
 namespace StreamerBot
@@ -166,6 +171,91 @@ namespace StreamerBot
 
 
         #region Bot_Ops
+
+        private async void TextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
+            if (Twitch_AuthCode_Button_AuthorizeBot != null && BotBridge != null)
+            {
+                await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+            }
+        }
+        private async void TextBox_TextChanged(object sender, TextCompositionEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
+            if (Twitch_AuthCode_Button_AuthorizeBot != null && BotBridge != null)
+            {
+                await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+            }
+        }
+        private async void TextBox_TextChanged(object sender, RoutedEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_TextChanged", DebugLogTypes.GUIBotComs, "Twitch Auth TextBox changed.");
+            if (Twitch_AuthCode_Button_AuthorizeBot != null && BotBridge != null)
+            {
+                await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+            }
+        }
+        /// <summary>
+        /// Every time a text box changes, relative to access credentials, call the TwitchCheckFocusAsync method, which checks the data entry for whether buttons can be enabled so the user can click them
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private async void TextBox_SourceUpdated(object sender, DataTransferEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_SourceUpdated", DebugLogTypes.GUIEvents, "Text box source updated, check Twitch button enable status.");
+
+            if (BotBridge != null)
+            {
+                await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+            }
+        }
+
+        private void JoinCollectionCheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            UserJoin curr = (sender as CheckBox).DataContext as UserJoin;
+
+            //guiDataManagerViews.JoinCollection.Remove(curr);
+
+            ((ObservableCollection<UserJoin>)LV_JoinList.ItemsSource).Remove(curr);
+        }
+
+        private void BotChat_SendButton_Click(object sender, RoutedEventArgs e)
+        {
+            GUITwitchBots.Send(TextBox_BotChat.Text);
+            TextBox_BotChat.Text = "";
+        }
+
+        private const int TwitchTokenRefreshDays = 53;
+
+        private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_RefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            LogWriter.DebugLog("RefreshButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+            await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+        }
+
+        private async void RefreshButtonNoScopes_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_RefreshDate_NoScopes.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            LogWriter.DebugLog("RefreshButtonNoScopes_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+            await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+        }
+
+        private async void RefreshStreamButton_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_StreamerRefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            LogWriter.DebugLog("RefreshStreamButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+            await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+        }
+
+
+        private void Settings_LostFocus_Twitch(object sender, RoutedEventArgs e)
+        {
+            LogWriter.DebugLog("Settings_LostFocus_Twitch", DebugLogTypes.GUIEvents, "Settings lost focus, check Twitch button enable status.");
+            BotBridge?.RefreshAuthStateAsync(Platform.Twitch);
+        }
+
         private void Button_SystemEvents_Click(object sender, RoutedEventArgs e)
         {
             Controller.SetSystemEventsEnabled(((Button)sender).Name.Contains("Enabled"));
@@ -219,6 +309,45 @@ namespace StreamerBot
                 StackPanel_TwitchAuthCodeFlow.Visibility = Visibility.Collapsed;
             }
 
+        }
+
+        private async void Button_TwitchAuthToken_ReAuthorize(object sender, RoutedEventArgs e)
+        {
+            LogWriter.DebugLog("Button_TwitchAuthToken_ReAuthorize", DebugLogTypes.GUIBotComs, "Twitch Auth Re-Authorization requested.");
+            GUIStopBots_Click(this, new());
+            if (((Button)sender) == Button_TwitchAuthCode_All_ForceReAuthorization)
+            {
+                BotController.ForceTwitchAuthReauthorization();
+            }
+            else if ((Button)sender == Twitch_AuthCode_Button_AuthorizeBot_Reauthorize)
+            {
+                BotController.ForceTwitchAuthReauthorization(Bots.TwitchEventSubBot);
+            }
+            else if ((Button)sender == Twitch_AuthCode_Button_AuthorizeStreamer_Reauthorize)
+            {
+                BotController.ForceTwitchAuthReauthorization(Bots.TwitchStreamerEventSubScopes);
+            }
+            else if ((Button)sender == Twitch_AuthCode_NoScopes_Button_AuthorizeStreamer_NoScopes_Reauthorize || ((Button)sender) == Twitch_AuthCode_Button_NoScopesBot_Reauthorize)
+            {
+                BotController.ForceTwitchAuthReauthorization(Bots.TwitchStreamerEventSubNoScopes);
+            }
+
+            await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
+        }
+
+        private async void TextBox_TwitchChannelBotNames_TargetUpdated(object sender, DataTransferEventArgs e)
+        {
+            if (((TextBox)sender) == TextBox_TwitchBotUserName)
+            {
+                OptionFlags.TwitchPriorBotName = TextBox_TwitchBotUserName.Text;
+            }
+            else
+            {
+                OptionFlags.TwitchPriorChannelName = TextBox_TwitchChannelUserName.Text;
+            }
+
+            LogWriter.DebugLog("TextBox_TwitchChannelBotNames_TargetUpdated", DebugLogTypes.GUIEvents, "Text box source updated, check Twitch button enable status.");
+            await BotBridge.RefreshAuthStateAsync(Platform.Twitch);
         }
 
 

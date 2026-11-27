@@ -21,7 +21,7 @@ namespace StreamerBot
 
             // allow edits while bot is active
             (MultiLive_Data.Content as MultiLiveDataGrids).SetIsEnabled(true);
-            (MultiLive_Data.Content as MultiLiveDataGrids).SetHandlers(Settings_LostFocus, TB_BotActivityLog_TextChanged);
+            (MultiLive_Data.Content as MultiLiveDataGrids).SetHandlers(Settings_LostFocus_Twitch, TB_BotActivityLog_TextChanged);
             (MultiLive_Data.Content as MultiLiveDataGrids).SummarizeChannels += StreamerBotWindow_SummarizeChannels;
             (MultiLive_Data.Content as MultiLiveDataGrids).FindMultiChannelUserId += StreamerBotWindow_FindMultiChannelUserId;
             (MultiLive_Data.Content as MultiLiveDataGrids).AddNewMultiChannelUser += StreamerBotWindow_AddNewMultiChannelUser;

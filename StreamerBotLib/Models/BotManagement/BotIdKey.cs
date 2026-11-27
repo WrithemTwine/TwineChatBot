@@ -65,17 +65,17 @@ namespace StreamerBotLib.Models.BotManagement
         /// <returns><c>true</c> - if object meets parameters, <c>false</c> - if object doesn't meet parameters.</returns>
         public bool IsSelected(Platform platform, Bots bots, BotType botType, BotOperationTypes botOperationType, bool needSecondAccount = false)
         {
-            return Platform == platform && Bots == bots && BotType == botType && BotOperationType == botOperationType && NeedSecondAccount == needSecondAccount;
+            return Platform == platform && Bots == bots && BotType == botType && BotOperationType == botOperationType && (NeedSecondAccount == null || NeedSecondAccount == needSecondAccount);
         }
 
         public bool IsSelected(Platform platform, Bots bots, BotOperationTypes botOperationType, bool needSecondAccount = false)
         {
-            return Platform == platform && Bots == bots && BotOperationType == botOperationType && NeedSecondAccount == needSecondAccount;
+            return Platform == platform && (Bots == bots || bots == Bots.Default) && BotOperationType == botOperationType && (NeedSecondAccount == null || NeedSecondAccount == needSecondAccount);
         }
 
         public bool IsSelected(Platform platform, Bots bots, BotType botType, bool needSecondAccount = false)
         {
-            return Platform == platform && Bots == bots && BotType == botType && NeedSecondAccount == needSecondAccount;
+            return Platform == platform && Bots == bots && BotType == botType && (NeedSecondAccount == null || NeedSecondAccount == needSecondAccount);
         }
 
         public bool IsSelected(Platform platform, Bots bots, BotType botType)

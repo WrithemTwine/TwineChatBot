@@ -39,6 +39,9 @@
             </ResourceDictionary.MergedDictionaries>
             <GUI:GUIAppStats x:Name="AppStats"
                              x:Key="AppStats" />
+            
+            <GUI:GUIAppServices x:Name="AppServices"
+                                x:Key="AppServices" />
             <local:DebugFlags x:Name="DebugFlags"
                               x:Key="DebugFlags" />
             <ModConv:BoolVisibilityConverter x:Name="BoolVisibilityConverter"
@@ -971,7 +974,7 @@
                                                             SelectionEnd="1200"
                                                             Margin="10,0"
                                                             IsSnapToTickEnabled="True"
-                                                            LostFocus="Settings_LostFocus"
+                                                            LostFocus="Settings_LostFocus_Twitch"
                                                             LargeChange="50"
                                                             TickFrequency="5"
                                                             Loaded="FrameworkElementLoaded" />
@@ -1003,7 +1006,7 @@
                                                             SelectionEnd="3600"
                                                             Margin="10,0"
                                                             IsSnapToTickEnabled="True"
-                                                            LostFocus="Settings_LostFocus"
+                                                            LostFocus="Settings_LostFocus_Twitch"
                                                             LargeChange="50"
                                                             TickFrequency="10"
                                                             Loaded="FrameworkElementLoaded" />
@@ -1040,7 +1043,7 @@
                                                                             Margin="10">
                                                                     <Label Content="{DynamicResource Bots_Twitch_ChannelName_Label}" />
                                                                     <TextBox x:Name="TB_Twitch_Channel"
-                                                                             Tag="{Binding BotIdKey_Twitch_Channel_Name}"
+                                                                             Tag="{StaticResource BotIdKey_Twitch_Channel_Name}"
                                                                              Text="{Binding TwitchChannelName}"
                                                                              SourceUpdated="TextBox_SourceUpdated"
                                                                              PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
@@ -1101,7 +1104,7 @@
                                                                             Width="110"
                                                                             ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                             Click="RefreshButton_Click"
-                                                                            LostFocus="Settings_LostFocus" />
+                                                                            LostFocus="Settings_LostFocus_Twitch" />
                                                                     <Label x:Name="Label_Twitch_RefreshDate"
                                                                            Width="Auto"
                                                                            Content="{Binding TwitchBotTokenDate, FallbackValue=1/1/1900, Mode=TwoWay, StringFormat=MM/dd/yyyy}" />
@@ -1160,12 +1163,12 @@
                                                                                      SourceUpdated="TextBox_SourceUpdated"
                                                                                      Loaded="FrameworkElementLoaded" />
                                                                             <Button x:Name="Btn_Twitch_RefreshDate_NoScopes"
-                                                                                    Tag="{StaticResource BotIdKey_Twitch_Bot_ReadyToAuthorize_LockBotsActive}"
+                                                                                    Tag="{StaticResource BotIdKey_Twitch_Bot_ReAuthEverythingBtn}"
                                                                                     Content="{DynamicResource Bots_Twitch_RefreshDueDate_Button}"
                                                                                     Width="110"
                                                                                     ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                                     Click="RefreshButtonNoScopes_Click"
-                                                                                    LostFocus="Settings_LostFocus"
+                                                                                    LostFocus="Settings_LostFocus_Twitch"
                                                                                     Loaded="FrameworkElementLoaded" />
                                                                             <Label x:Name="Label_Twitch_RefreshDate_NoScopes"
                                                                                    Width="Auto"
@@ -1176,7 +1179,7 @@
                                                             </StackPanel>
                                                         </GroupBox>
                                                         <GroupBox x:Name="GroupBox_Twitch_AdditionalStreamerCredentials"
-                                                                  Tag="{StaticResource BotIdKey_Twitch_Credentials_Streamer_Manual}"
+                                                                  Tag="{StaticResource BotIdKey_Twitch_SecondAccount_Bloc}"
                                                                   Header="{DynamicResource Bots_Twitch_StreamerCredentials_Header}"
                                                                   Visibility="Collapsed"
                                                                   Width="Auto"
@@ -1203,7 +1206,7 @@
                                                                             Width="110"
                                                                             ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                             Click="RefreshStreamButton_Click"
-                                                                            LostFocus="Settings_LostFocus" />
+                                                                            LostFocus="Settings_LostFocus_Twitch" />
                                                                     <Label x:Name="Label_Twitch_StreamerRefreshDate"
                                                                            Width="Auto"
                                                                            Content="{Binding TwitchStreamerTokenDate, FallbackValue=1/1/1900, Mode=TwoWay, StringFormat=MM/dd/yyyy}" />
@@ -1267,7 +1270,7 @@
                                                                                         Width="110"
                                                                                         ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                                         Click="RefreshButtonNoScopes_Click"
-                                                                                        LostFocus="Settings_LostFocus" />
+                                                                                        LostFocus="Settings_LostFocus_Twitch" />
                                                                                 <Label x:Name="Label_Twitch_RefreshDate_NoScopesStreamer"
                                                                                        Width="Auto"
                                                                                        Content="{Binding TwitchStreamerNoScopesTokenDate, FallbackValue=1/1/1900, Mode=TwoWay, StringFormat=MM/dd/yyyy}" />
@@ -2285,7 +2288,7 @@
                                                                     SelectionEnd="60"
                                                                     Margin="5,0"
                                                                     IsSnapToTickEnabled="True"
-                                                                    LostFocus="Settings_LostFocus"
+                                                                    LostFocus="Settings_LostFocus_Twitch"
                                                                     LargeChange="50"
                                                                     TickFrequency="5">
                                                                 <Slider.ToolTip>
@@ -2561,7 +2564,7 @@
                                             <!-- Data Management (last group in this sub-tab) -->
                                             <GroupBox x:Name="GroupBox_ManageDataOptions"
                                                       Header="{DynamicResource Options_DataManagement_Header}"
-                                                      Visbility="{Binding EnableManageDataOptions, Source={x:Static s:Settings.Default}, NotifyOnSourceUpdated=True, Converter={StaticResource BoolVisibilityConverter}}">
+                                                      Visibility="{Binding EnableManageDataOptions, Source={x:Static s:Settings.Default}, NotifyOnSourceUpdated=True, Converter={StaticResource BoolVisibilityConverter}}">
                                                 <StackPanel>
                                                     <Label>
                                                         <TextBlock Foreground="Red"
@@ -5033,7 +5036,6 @@
                                     <Button Padding="10,4"
                                             Margin="10"
                                             Content="{DynamicResource UserJoin_PopOutChat}"
-                                            Click="PopOutChatButton_Click"
                                             Height="26"
                                             Opacity="1"
                                             IsEnabled="False" />
@@ -5214,8 +5216,7 @@
                                     </ListView.View>
                                 </ListView>
                             </TabItem>
-                            <TabItem Header="{DynamicResource Logs_TwitchStatus_Tab}"
-                                     GotFocus="TabItem_GotFocus">
+                            <TabItem Header="{DynamicResource Logs_TwitchStatus_Tab}">
                                 <GroupBox Header="{DynamicResource Logs_BotStatusLog_Header}"
                                           BorderBrush="Black"
                                           Width="Auto">

@@ -13,6 +13,7 @@ namespace StreamerBotLib.Models.BotManagement
                     BotOperationTypes.ReadyToAuthorize => ReadyToAuthorize,
                     BotOperationTypes.Authorize => Authorized,
                     BotOperationTypes.BuildApi => BuildApi,
+                    BotOperationTypes.CheckApiReady => BuildApi,
                     BotOperationTypes.BotsActive => BotsActive,
                     BotOperationTypes.UseSecondAccount => UseSecondAccount,
                     _ => throw new ArgumentOutOfRangeException(nameof(operationType), operationType, null)

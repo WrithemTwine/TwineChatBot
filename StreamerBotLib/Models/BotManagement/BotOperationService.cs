@@ -63,5 +63,14 @@ namespace StreamerBotLib.Models.BotManagement
                 return ReadyToAuthorize;
             });
         }
+
+        public override Task<bool> TrySetSecondAccountAsync()
+        {
+            return Task.Run(() =>
+            {
+                UseSecondAccount = false;
+                return UseSecondAccount;
+            });
+        }
     }
 }

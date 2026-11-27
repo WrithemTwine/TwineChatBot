@@ -2,9 +2,9 @@
 
 using System.ComponentModel;
 
-namespace StreamerBotLib.GUI.toDelete
+namespace StreamerBotLib.GUI
 {
-    public class GUIAppServices : GUIBotBase, INotifyPropertyChanged
+    public class GUIAppServices : INotifyPropertyChanged
     {
         private string _ADataDir = "";
         public string AppDataDirectory
@@ -27,8 +27,8 @@ namespace StreamerBotLib.GUI.toDelete
         public GUIAppServices()
         {
             MediaOverlayServer = BotIOController.BotController.OverlayServerBot;
-            MediaOverlayServer.OnBotStarted += Service_Started;
-            MediaOverlayServer.OnBotStopped += Service_Stopped;
+            //MediaOverlayServer.OnBotStarted += Service_Started;
+            //MediaOverlayServer.OnBotStopped += Service_Stopped;
             MediaOverlayServer.ActionQueueChanged += MediaOverlayServer_ActionQueueChanged;
 
             AppDataDirectory = "";
@@ -46,16 +46,16 @@ namespace StreamerBotLib.GUI.toDelete
             PropertyChanged?.Invoke(this, new(propname));
         }
 
-        private void Service_Started(object sender, EventArgs e)
-        {
-            IOModule currbot = sender as IOModule;
-            BotStarted(new() { Bots = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
-        }
+        //private void Service_Started(object sender, EventArgs e)
+        //{
+        //    IOModule currbot = sender as IOModule;
+        //    BotStarted(new() { Bots = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
+        //}
 
-        private void Service_Stopped(object sender, EventArgs e)
-        {
-            IOModule currbot = sender as IOModule;
-            BotStopped(new() { Bots = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
-        }
+        //private void Service_Stopped(object sender, EventArgs e)
+        //{
+        //    IOModule currbot = sender as IOModule;
+        //    BotStopped(new() { Bots = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
+        //}
     }
 }

@@ -1,10 +1,8 @@
-﻿using StreamerBotLib.BotIOController;
-using StreamerBotLib.Models.BotManagement;
+﻿using StreamerBotLib.Models.BotManagement;
 using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Static;
 
 using System.Windows;
-using System.Windows.Controls;
 
 namespace StreamerBot
 {

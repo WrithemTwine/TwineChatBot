@@ -1,4 +1,5 @@
-﻿using StreamerBotLib.BotClients.Twitch.TwitchLib.Events.ClipService;
+﻿using StreamerBotLib.BotClients;
+using StreamerBotLib.BotClients.Twitch.TwitchLib.Events.ClipService;
 using StreamerBotLib.BotClients.Twitch.TwitchLib.Events.EventSub;
 using StreamerBotLib.Models.Data;
 using StreamerBotLib.Models.Enums;
@@ -461,7 +462,21 @@ namespace StreamerBotLib.BotIOController
 
         #endregion
 
+        #region Twitch Calls
 
+        public void RegisterChannelPoints(EventHandler<OnGetChannelPointsEventArgs> GetPointsEvent)
+        {
+            LogWriter.DebugLog("RegisterChannelPoints", DebugLogTypes.GUIBotComs, "Registering the channel points event.");
+            BotsTwitch.TwitchHelixBot.GetChannelPoints += GetPointsEvent;
+        }
+
+        public void GetChannelPoints(string UserName)
+        {
+            LogWriter.DebugLog("GetChannelPoints", DebugLogTypes.GUIBotComs, $"Getting channel points for {UserName}.");
+            TwitchBots.GetChannelPoints(UserName);
+        }
+
+        #endregion
 
     }
 }
