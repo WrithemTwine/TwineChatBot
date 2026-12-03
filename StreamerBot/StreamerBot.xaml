@@ -12,6 +12,7 @@
         xmlns:StaticLib="clr-namespace:StreamerBotLib.Static;assembly=StreamerBotLib"
         xmlns:ModConv="clr-namespace:StreamerBotLib.Models.Converters;assembly=StreamerBotLib"
         xmlns:Converters="clr-namespace:StreamerBotLib.DataSQL.Models.Converters;assembly=StreamerBotLib"
+        xmlns:BOStatus="clr-namespace:StreamerBotLib.Models.BotManagement;assembly=StreamerBotLib"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:linq="clr-namespace:System.Linq;assembly=System.Linq"
         mc:Ignorable="d"
@@ -33,15 +34,18 @@
         ResizeMode="CanResizeWithGrip">
     <Window.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries></ResourceDictionary.MergedDictionaries>
-            <GUI:GUITwitchBots x:Name="TwitchBot"
-                               x:Key="TwitchBot" />
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/StreamerBotLib;component/Models/BotManagement/BotIdKeysTwitch.xaml" />
+            </ResourceDictionary.MergedDictionaries>
             <GUI:GUIAppStats x:Name="AppStats"
                              x:Key="AppStats" />
+            
             <GUI:GUIAppServices x:Name="AppServices"
                                 x:Key="AppServices" />
             <local:DebugFlags x:Name="DebugFlags"
                               x:Key="DebugFlags" />
+            <ModConv:BoolVisibilityConverter x:Name="BoolVisibilityConverter"
+                                             x:Key="BoolVisibilityConverter" />
             <ContextMenu x:Key="DataGrid_ContextMenu"
                          x:Name="DataGrid_ContextMenu">
                 <MenuItem x:Name="DataGridContextMenu_AddItem"
@@ -477,7 +481,7 @@
                                                 DockPanel.Dock="Top"
                                                 HorizontalAlignment="Center">
                                         <Button x:Name="Bots_StartBots_ButtonStartAllBots"
-                                            Content="{DynamicResource Bots_StartAll}"
+                                                Content="{DynamicResource Bots_StartAll}"
                                                 Click="GUIStartBots_Click"
                                                 IsEnabled="False"
                                                 Margin="15,5" />
@@ -493,55 +497,66 @@
                                                 <!-- ──────────────────────────────────────────────── -->
                                                 <!-- Service-Media Overlay -->
                                                 <!-- ──────────────────────────────────────────────── -->
-                                                <GroupBox Header="{DynamicResource Bot_MediaOverlay}">
-                                                    <WrapPanel>
-                                                        <StackPanel Height="45">
-                                                            <Label x:Name="Label_OverlayService_Start"
-                                                                   Visibility="Collapsed">
-                                                                <TextBlock Foreground="{DynamicResource Go}"
-                                                                           Text="{DynamicResource Bot_MediaOverlay_Start}" />
-                                                            </Label>
-                                                            <Label x:Name="Label_OverlayService_Stop"
-                                                                   Visibility="Visible">
+                                                <Expander Header="{DynamicResource Bots_ServiceBots}"
+                                                          IsExpanded="{Binding GUI_BotCategory_Service_Expand}">
+                                                    <GroupBox Header="{DynamicResource Bot_MediaOverlay}">
+                                                        <WrapPanel>
+                                                            <StackPanel Height="45">
+                                                                <Label x:Name="Label_OverlayService_Start"
+                                                                       Tag="{StaticResource BotIdKey_Services_Overlay_StartLabel}"
+                                                                       Visibility="Collapsed"
+                                                                       Loaded="FrameworkElementLoaded">
+                                                                    <TextBlock Foreground="{DynamicResource Go}"
+                                                                               Text="{DynamicResource Bot_MediaOverlay_Start}" />
+                                                                </Label>
+                                                                <Label x:Name="Label_OverlayService_Stop"
+                                                                       Tag="{StaticResource BotIdKey_Services_Overlay_StopLabel}"
+                                                                       Visibility="Visible"
+                                                                       Loaded="FrameworkElementLoaded">
+                                                                    <TextBlock Foreground="{DynamicResource Stop}"
+                                                                               Text="{DynamicResource Bot_MediaOverlay_Stop}" />
+                                                                </Label>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{DynamicResource Help_Overlay_Intro}" />
+                                                            <CheckBox DataContext="{Binding Mode=OneWay, Source={x:Static s:Settings.Default}}"
+                                                                      IsChecked="{Binding MediaOverlayAutoStart}">
+                                                                <TextBlock Text="{DynamicResource Common_AutoStart}" />
+                                                            </CheckBox>
+                                                            <RadioButton x:Name="Radio_Services_OverlayBotStart"
+                                                                         Tag="{StaticResource BotIdKey_Services_Overlay_Start}"
+                                                                         IsEnabled="False"
+                                                                         PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
+                                                                <TextBlock Text="{DynamicResource Bot_Start_MediaOverlay}" />
+                                                            </RadioButton>
+                                                            <RadioButton x:Name="Radio_Services_OverlayBotStop"
+                                                                         Tag="{StaticResource BotIdKey_Services_Overlay_Stop}"
+                                                                         IsEnabled="False"
+                                                                         IsChecked="True"
+                                                                         PreviewMouseLeftButtonUp="RadioButton_StopBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
+                                                                <TextBlock Text="{DynamicResource Bot_Stop_MediaOverlay}" />
+                                                            </RadioButton>
+                                                            <Label x:Name="Label_OverlayServer_Error"
+                                                                   Visibility="Collapsed"
+                                                                   Tag="{StaticResource BotIdKey_Services_Overlay_Error}"
+                                                                   Height="Auto"
+                                                                   Loaded="FrameworkElementLoaded">
                                                                 <TextBlock Foreground="{DynamicResource Stop}"
-                                                                           Text="{DynamicResource Bot_MediaOverlay_Stop}" />
+                                                                           Text="{DynamicResource Bot_MediaOverlay_Error}" />
                                                             </Label>
-                                                        </StackPanel>
-                                                        <TextBlock Text="{DynamicResource Help_Overlay_Intro}" />
-                                                        <CheckBox DataContext="{Binding Mode=OneWay, Source={x:Static s:Settings.Default}}"
-                                                                  IsChecked="{Binding MediaOverlayAutoStart}">
-                                                            <TextBlock Text="{DynamicResource Common_AutoStart}" />
-                                                        </CheckBox>
-                                                        <RadioButton DataContext="{Binding MediaOverlayServer, Mode=OneWay, Source={StaticResource AppServices}}"
-                                                                     x:Name="Radio_Services_OverlayBotStart"
-                                                                     IsEnabled="False"
-                                                                     PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown">
-                                                            <TextBlock Text="{DynamicResource Bot_Start_MediaOverlay}" />
-                                                        </RadioButton>
-                                                        <RadioButton DataContext="{Binding MediaOverlayServer, Mode=OneWay, Source={StaticResource AppServices}}"
-                                                                     x:Name="Radio_Services_OverlayBotStop"
-                                                                     IsEnabled="False"
-                                                                     IsChecked="True"
-                                                                     PreviewMouseLeftButtonUp="RadioButton_StopBot_PreviewMouseLeftButtonDown">
-                                                            <TextBlock Text="{DynamicResource Bot_Stop_MediaOverlay}" />
-                                                        </RadioButton>
-                                                        <Label x:Name="Label_OverlayServer_Error"
-                                                               Visibility="Collapsed"
-                                                               Height="Auto">
-                                                            <TextBlock Foreground="{DynamicResource Stop}">
-                                        <Run Text="{DynamicResource Bot_MediaOverlay_Error}" /></TextBlock>
-                                                        </Label>
-                                                        <GroupBox Header="{DynamicResource Bot_ActivatePerOnline_Header}"
-                                                                  Width="Auto">
-                                                            <WrapPanel Orientation="Vertical">
-                                                                <CheckBox DataContext="{Binding Mode=OneWay, Source={x:Static s:Settings.Default}}"
-                                                                          IsChecked="{Binding MediaOverlayStartWithStream}">
-                                                                    <TextBlock Text="{DynamicResource Bot_MediaOverlay_StartWithStream}" />
-                                                                </CheckBox>
-                                                            </WrapPanel>
-                                                        </GroupBox>
-                                                    </WrapPanel>
-                                                </GroupBox>
+                                                            <GroupBox Header="{DynamicResource Bot_ActivatePerOnline_Header}"
+                                                                      Width="Auto">
+                                                                <WrapPanel Orientation="Vertical">
+                                                                    <CheckBox DataContext="{Binding Mode=OneWay, Source={x:Static s:Settings.Default}}"
+                                                                              IsChecked="{Binding MediaOverlayStartWithStream}">
+                                                                        <TextBlock Text="{DynamicResource Bot_MediaOverlay_StartWithStream}" />
+                                                                    </CheckBox>
+                                                                </WrapPanel>
+                                                            </GroupBox>
+                                                        </WrapPanel>
+                                                    </GroupBox>
+                                                </Expander>
                                             </WrapPanel>
                                             <Expander Header="{DynamicResource Bots_Category_Twitch}"
                                                       IsExpanded="{Binding GUI_BotCategory_Twitch_Expand}"
@@ -577,38 +592,50 @@
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="{DynamicResource Bot_AccessAuthorized_Label}" />
                                                                     <TextBlock x:Name="TextBlock_EventSubChat_AccessToken_Valid"
+                                                                               Tag="{StaticResource BotIdKey_Twitch_EventSubChat_AuthValid}"
                                                                                Grid.Column="1"
                                                                                Foreground="{DynamicResource BrightGo}"
                                                                                Visibility="Collapsed"
-                                                                               Text="{DynamicResource Bot_AccessValid}" />
+                                                                               Text="{DynamicResource Bot_AccessValid}"
+                                                                               Loaded="FrameworkElementLoaded" />
                                                                     <TextBlock x:Name="TextBlock_EventSubChat_AccessToken_Invalid"
+                                                                               Tag="{StaticResource BotIdKey_Twitch_EventSubChat_AuthInvalid}"
                                                                                Grid.Column="1"
                                                                                Foreground="{DynamicResource BrightStop}"
                                                                                Visibility="Visible"
-                                                                               Text="{DynamicResource Bot_AccessInvalid}" />
-                                                                    <TextBlock Grid.Row="3"
+                                                                               Text="{DynamicResource Bot_AccessInvalid}"
+                                                                               Loaded="FrameworkElementLoaded" />
+                                                                    <TextBlock Tag="{StaticResource BotIdKey_Twitch_EventSubChat_HelpManual}"
+                                                                               Grid.Row="3"
                                                                                Grid.ColumnSpan="2"
                                                                                x:Name="TextBlock_EventSubChat_ManualToken_Info"
                                                                                Foreground="{DynamicResource BrightStop}"
                                                                                Visibility="Visible"
-                                                                               Text="{DynamicResource Help_Bot_EventSubChat_ManualToken}" />
-                                                                    <TextBlock Grid.Row="3"
+                                                                               Text="{DynamicResource Help_Bot_EventSubChat_ManualToken}"
+                                                                               Loaded="FrameworkElementLoaded" />
+                                                                    <TextBlock Tag="{StaticResource BotIdKey_Twitch_EventSubChat_HelpAuto}"
+                                                                               Grid.Row="3"
                                                                                Grid.ColumnSpan="2"
                                                                                x:Name="TextBlock_EventSubChat_AuthCode_Info"
                                                                                Foreground="{DynamicResource BrightStop}"
                                                                                Visibility="Collapsed"
-                                                                               Text="{DynamicResource Help_Bot_EventSubChat_AuthCode}" />
+                                                                               Text="{DynamicResource Help_Bot_EventSubChat_AuthCode}"
+                                                                               Loaded="FrameworkElementLoaded" />
                                                                 </Grid>
                                                             </Border>
                                                             <TextBlock Text="{DynamicResource Bot_EventSubChat_Description}" />
                                                             <StackPanel Height="45">
                                                                 <Label x:Name="Label_TwitchBot_EventSubBot_Start"
-                                                                       Visibility="Collapsed">
+                                                                       Tag="{StaticResource BotIdKey_Twitch_EventSubChat_StartLabel}"
+                                                                       Visibility="Collapsed"
+                                                                       Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Foreground="{DynamicResource Go}"
                                                                                Text="{DynamicResource Bot_EventSubChat_Start}" />
                                                                 </Label>
                                                                 <Label x:Name="Label_TwitchBot_EventSubBot_Stop"
-                                                                       Visibility="Visible">
+                                                                       Tag="{StaticResource BotIdKey_Twitch_EventSubChat_StopLabel}"
+                                                                       Visibility="Visible"
+                                                                       Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Foreground="{DynamicResource Stop}"
                                                                                Text="{DynamicResource Bot_EventSubChat_Stop}" />
                                                                 </Label>
@@ -617,17 +644,19 @@
                                                                       IsChecked="{Binding TwitchBotEventSubAutoStart}">
                                                                 <TextBlock Text="{DynamicResource Common_AutoStart}" />
                                                             </CheckBox>
-                                                            <RadioButton DataContext="{Binding TwitchEventSubBot, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                            <RadioButton Tag="{StaticResource BotIdKey_Twitch_EventSubChat_Start}"
                                                                          x:Name="Radio_Twitch_EventSubBotStart"
                                                                          IsEnabled="False"
-                                                                         PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown">
+                                                                         PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
                                                                 <TextBlock Text="{DynamicResource Bot_Start_EventSubChat}" />
                                                             </RadioButton>
-                                                            <RadioButton DataContext="{Binding TwitchEventSubBot, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                            <RadioButton Tag="{StaticResource BotIdKey_Twitch_EventSubChat_Stop}"
                                                                          x:Name="Radio_Twitch_EventSubBotStop"
                                                                          IsEnabled="False"
                                                                          IsChecked="True"
-                                                                         PreviewMouseLeftButtonUp="RadioButton_StopBot_PreviewMouseLeftButtonDown">
+                                                                         PreviewMouseLeftButtonUp="RadioButton_StopBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
                                                                 <TextBlock Text="{DynamicResource Bot_Stop_EventSubChat}" />
                                                             </RadioButton>
                                                             <GroupBox Header="{DynamicResource Bot_ActivatePerOnline_Header}"
@@ -675,52 +704,68 @@
                                                                     <TextBlock Grid.Row="0"
                                                                                Text="{DynamicResource Bot_AccessAuthorizedScopes_Label}" />
                                                                     <TextBlock x:Name="TextBlock_EventSubNotify_AccessToken_Scopes_Valid"
+                                                                               Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_ScopesValid}"
                                                                                Grid.Column="1"
                                                                                Foreground="{DynamicResource BrightGo}"
                                                                                Visibility="Collapsed"
-                                                                               Text="{DynamicResource Bot_AccessValid}" />
+                                                                               Text="{DynamicResource Bot_AccessValid}"
+                                                                               Loaded="FrameworkElementLoaded" />
                                                                     <TextBlock x:Name="TextBlock_EventSubNotify_AccessToken_Scopes_Invalid"
+                                                                               Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_ScopesInvalid}"
                                                                                Grid.Column="1"
                                                                                Foreground="{DynamicResource BrightStop}"
                                                                                Visibility="Visible"
-                                                                               Text="{DynamicResource Bot_AccessInvalid}" />
+                                                                               Text="{DynamicResource Bot_AccessInvalid}"
+                                                                               Loaded="FrameworkElementLoaded" />
                                                                     <TextBlock Grid.Row="1"
                                                                                Text="{DynamicResource Bot_AccessAuthorizedNoScopes_Label}" />
                                                                     <TextBlock x:Name="TextBlock_EventSubNotify_AccessToken_NoScopes_Valid"
+                                                                               Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_NoScopesValid}"
                                                                                Grid.Row="1"
                                                                                Grid.Column="1"
                                                                                Foreground="{DynamicResource BrightGo}"
                                                                                Visibility="Collapsed"
-                                                                               Text="{DynamicResource Bot_AccessValid}" />
+                                                                               Text="{DynamicResource Bot_AccessValid}"
+                                                                               Loaded="FrameworkElementLoaded" />
                                                                     <TextBlock x:Name="TextBlock_EventSubNotify_AccessToken_NoScopes_Invalid"
+                                                                               Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_NoScopesInvalid}"
                                                                                Grid.Row="1"
                                                                                Grid.Column="1"
                                                                                Foreground="{DynamicResource BrightStop}"
                                                                                Visibility="Visible"
-                                                                               Text="{DynamicResource Bot_AccessInvalid}" />
-                                                                    <TextBlock Grid.Row="3"
+                                                                               Text="{DynamicResource Bot_AccessInvalid}"
+                                                                               Loaded="FrameworkElementLoaded" />
+                                                                    <TextBlock Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_HelpManual}"
+                                                                               Grid.Row="3"
                                                                                Grid.ColumnSpan="2"
                                                                                x:Name="TextBlock_EventSubNotify_ManualToken_Info"
                                                                                Foreground="{DynamicResource BrightStop}"
                                                                                Visibility="Visible"
-                                                                               Text="{DynamicResource Help_Bot_EventSubNotify_ManualToken}" />
-                                                                    <TextBlock Grid.Row="3"
-                                                                               Grid.ColumnSpan="2"
-                                                                               x:Name="TextBlock_EventSubNotify_AuthCode_Info"
-                                                                               Foreground="{DynamicResource BrightStop}"
-                                                                               Visibility="Collapsed"
-                                                                               Text="{DynamicResource Help_Bot_EventSubNotify_AuthCode}" />
+                                                                               Text="{DynamicResource Help_Bot_EventSubNotify_ManualToken}"
+                                                                               Loaded="FrameworkElementLoaded" />
+                                                                    <TextBlock  Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_HelpAuto}"
+                                                                                Grid.Row="3"
+                                                                                Grid.ColumnSpan="2"
+                                                                                x:Name="TextBlock_EventSubNotify_AuthCode_Info"
+                                                                                Foreground="{DynamicResource BrightStop}"
+                                                                                Visibility="Collapsed"
+                                                                                Text="{DynamicResource Help_Bot_EventSubNotify_AuthCode}"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                 </Grid>
                                                             </Border>
                                                             <TextBlock Text="{DynamicResource Bot_EventSubNotifications_Description}" />
                                                             <StackPanel Height="45">
                                                                 <Label x:Name="Label_TwitchBot_EventSubStreamer_Start"
-                                                                       Visibility="Collapsed">
+                                                                       Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_StartLabel}"
+                                                                       Visibility="Collapsed"
+                                                                       Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Foreground="{DynamicResource Go}"
                                                                                Text="{DynamicResource Bot_EventSubNotifications_Start}" />
                                                                 </Label>
                                                                 <Label x:Name="Label_TwitchBot_EventSubStreamer_Stop"
-                                                                       Visibility="Visible">
+                                                                       Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_StopLabel}"
+                                                                       Visibility="Visible"
+                                                                       Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Foreground="{DynamicResource Stop}"
                                                                                Text="{DynamicResource Bot_EventSubNotifications_Stop}" />
                                                                 </Label>
@@ -729,17 +774,19 @@
                                                                       IsChecked="{Binding TwitchStreamEventSubAutoStart}">
                                                                 <TextBlock Text="{DynamicResource Common_AutoStart}" />
                                                             </CheckBox>
-                                                            <RadioButton DataContext="{Binding TwitchEventSubStreamer, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                            <RadioButton Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_Start}"
                                                                          x:Name="Radio_Twitch_EventSubStreamerStart"
                                                                          IsEnabled="False"
-                                                                         PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown">
+                                                                         PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
                                                                 <TextBlock Text="{DynamicResource Bot_Start_EventSubNotifications}" />
                                                             </RadioButton>
-                                                            <RadioButton DataContext="{Binding TwitchEventSubStreamer, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                            <RadioButton Tag="{StaticResource BotIdKey_Twitch_EventSubNotify_Stop}"
                                                                          x:Name="Radio_Twitch_EventSubStreamerStop"
                                                                          IsEnabled="False"
                                                                          IsChecked="True"
-                                                                         PreviewMouseLeftButtonUp="RadioButton_StopBot_PreviewMouseLeftButtonDown">
+                                                                         PreviewMouseLeftButtonUp="RadioButton_StopBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
                                                                 <TextBlock Text="{DynamicResource Bot_Stop_EventSubNotifications}" />
                                                             </RadioButton>
                                                             <GroupBox Header="{DynamicResource Bot_ActivatePerOnline_Header}"
@@ -762,12 +809,16 @@
                                                                 <TextBlock Text="{DynamicResource Bot_LiveMonitor_Description}" />
                                                                 <StackPanel Height="45">
                                                                     <Label x:Name="Label_TwitchMultiLive_Start"
-                                                                           Visibility="Collapsed">
+                                                                           Tag="{StaticResource BotIdKey_Twitch_LiveMonitor_StartLabel}"
+                                                                           Visibility="Collapsed"
+                                                                           Loaded="FrameworkElementLoaded">
                                                                         <TextBlock Foreground="{DynamicResource Go}"
                                                                                    Text="{DynamicResource Bot_LiveMonitor_Start}" />
                                                                     </Label>
                                                                     <Label x:Name="Label_TwitchMultiLive_Stop"
-                                                                           Visibility="Visible">
+                                                                           Tag="{StaticResource BotIdKey_Twitch_LiveMonitor_StopLabel}"
+                                                                           Visibility="Visible"
+                                                                           Loaded="FrameworkElementLoaded">
                                                                         <TextBlock Foreground="{DynamicResource Stop}"
                                                                                    Text="{DynamicResource Bot_LiveMonitor_Stop}" />
                                                                     </Label>
@@ -776,17 +827,19 @@
                                                                           IsChecked="{Binding TwitchLiveStreamSvcAutoStart}">
                                                                     <TextBlock Text="{DynamicResource Common_AutoStart}" />
                                                                 </CheckBox>
-                                                                <RadioButton DataContext="{Binding TwitchBotLiveMonitorSvc, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                                <RadioButton Tag="{StaticResource BotIdKey_Twitch_LiveMonitor_Start}"
                                                                              x:Name="Radio_Twitch_LiveBotStart"
                                                                              IsEnabled="False"
-                                                                             PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown">
+                                                                             PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown"
+                                                                             Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Text="{DynamicResource Bot_Start_LiveMonitor}" />
                                                                 </RadioButton>
-                                                                <RadioButton DataContext="{Binding TwitchBotLiveMonitorSvc, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                                <RadioButton Tag="{StaticResource BotIdKey_Twitch_LiveMonitor_Stop}"
                                                                              x:Name="Radio_Twitch_LiveBotStop"
                                                                              IsEnabled="False"
                                                                              IsChecked="True"
-                                                                             PreviewMouseLeftButtonDown="RadioButton_StopBot_PreviewMouseLeftButtonDown">
+                                                                             PreviewMouseLeftButtonDown="RadioButton_StopBot_PreviewMouseLeftButtonDown"
+                                                                             Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Text="{DynamicResource Bot_Stop_LiveMonitor}" />
                                                                 </RadioButton>
                                                             </WrapPanel>
@@ -799,12 +852,16 @@
                                                         <WrapPanel>
                                                             <StackPanel Height="45">
                                                                 <Label x:Name="Label_TwitchClip_Start"
-                                                                       Visibility="Collapsed">
+                                                                       Tag="{StaticResource BotIdKey_Twitch_Clip_StartLabel}"
+                                                                       Visibility="Collapsed"
+                                                                       Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Foreground="{DynamicResource Go}"
                                                                                Text="{DynamicResource Bot_ClipService_Start}" />
                                                                 </Label>
                                                                 <Label x:Name="Label_TwitchClip_Stop"
-                                                                       Visibility="Visible">
+                                                                       Tag="{StaticResource BotIdKey_Twitch_Clip_StopLabel}"
+                                                                       Visibility="Visible"
+                                                                       Loaded="FrameworkElementLoaded">
                                                                     <TextBlock Foreground="{DynamicResource Stop}"
                                                                                Text="{DynamicResource Bot_ClipService_Stop}" />
                                                                 </Label>
@@ -813,24 +870,28 @@
                                                                       IsChecked="{Binding TwitchClipAutoStart}">
                                                                 <TextBlock Text="{DynamicResource Common_AutoStart}" />
                                                             </CheckBox>
-                                                            <RadioButton DataContext="{Binding TwitchClip, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                            <RadioButton Tag="{StaticResource BotIdKey_Twitch_Clip_Start}"
                                                                          x:Name="Radio_Twitch_ClipBotStart"
                                                                          IsEnabled="False"
-                                                                         PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown">
+                                                                         PreviewMouseLeftButtonDown="RadioButton_StartBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
                                                                 <TextBlock Text="{DynamicResource Bot_Start_ClipService}" />
                                                             </RadioButton>
-                                                            <RadioButton DataContext="{Binding TwitchClip, Mode=OneWay, Source={StaticResource TwitchBot}}"
+                                                            <RadioButton Tag="{StaticResource BotIdKey_Twitch_Clip_Stop}"
                                                                          x:Name="Radio_Twitch_ClipBotStop"
                                                                          IsEnabled="False"
                                                                          IsChecked="True"
-                                                                         PreviewMouseLeftButtonDown="RadioButton_StopBot_PreviewMouseLeftButtonDown">
+                                                                         PreviewMouseLeftButtonDown="RadioButton_StopBot_PreviewMouseLeftButtonDown"
+                                                                         Loaded="FrameworkElementLoaded">
                                                                 <TextBlock Text="{DynamicResource Bot_Stop_ClipService}" />
                                                             </RadioButton>
                                                             <Label x:Name="Label_TwitchClip_Error"
+                                                                   Tag="{StaticResource BotIdKey_Twitch_Clip_Error}"
                                                                    Visibility="Collapsed"
-                                                                   Height="Auto">
-                                                                <TextBlock Foreground="{DynamicResource Stop}">
-                                        <Run Text="{DynamicResource Bot_ClipService_Error}" /></TextBlock>
+                                                                   Height="Auto"
+                                                                   Loaded="FrameworkElementLoaded">
+                                                                <TextBlock Foreground="{DynamicResource Stop}"
+                                                                           Text="{DynamicResource Bot_ClipService_Error}" />
                                                             </Label>
                                                             <GroupBox Header="{DynamicResource Bot_ActivatePerOnline_Header}"
                                                                       Width="Auto">
@@ -898,6 +959,7 @@
                                                                Content="{Binding Value, ElementName=Slider_TimeClipPollSeconds}" />
                                                     </StackPanel>
                                                     <Slider x:Name="Slider_TimeClipPollSeconds"
+                                                            Tag="{StaticResource BotIdKey_Twitch_Field_LockWhenBotsActive}"
                                                             Height="40"
                                                             Width="Auto"
                                                             AutoToolTipPlacement="TopLeft"
@@ -912,9 +974,10 @@
                                                             SelectionEnd="1200"
                                                             Margin="10,0"
                                                             IsSnapToTickEnabled="True"
-                                                            LostFocus="Settings_LostFocus"
+                                                            LostFocus="Settings_LostFocus_Twitch"
                                                             LargeChange="50"
-                                                            TickFrequency="5" />
+                                                            TickFrequency="5"
+                                                            Loaded="FrameworkElementLoaded" />
                                                 </StackPanel>
                                             </GroupBox>
                                             <!-- Setup Go-Live Notifications -->
@@ -928,6 +991,7 @@
                                                                Content="{Binding Value, ElementName=Slider_TimeGoLivePollSeconds}" />
                                                     </StackPanel>
                                                     <Slider x:Name="Slider_TimeGoLivePollSeconds"
+                                                            Tag="{StaticResource BotIdKey_Twitch_Field_LockWhenBotsActive}"
                                                             Height="40"
                                                             Width="Auto"
                                                             AutoToolTipPlacement="TopLeft"
@@ -942,9 +1006,10 @@
                                                             SelectionEnd="3600"
                                                             Margin="10,0"
                                                             IsSnapToTickEnabled="True"
-                                                            LostFocus="Settings_LostFocus"
+                                                            LostFocus="Settings_LostFocus_Twitch"
                                                             LargeChange="50"
-                                                            TickFrequency="10" />
+                                                            TickFrequency="10"
+                                                            Loaded="FrameworkElementLoaded" />
                                                 </StackPanel>
                                             </GroupBox>
                                         </WrapPanel>
@@ -965,37 +1030,44 @@
                                                             <StackPanel>
                                                                 <TextBlock x:Uid="ExpiredToken"
                                                                            x:Name="TextBlock_ExpiredCredentialsMsg"
+                                                                           Tag="{StaticResource BotIdKey_Twitch_ExpiredCredentials_Msg}"
                                                                            Foreground="#FFF71553"
                                                                            FontSize="18"
                                                                            HorizontalAlignment="Center"
                                                                            MaxWidth="550"
                                                                            TextAlignment="Center"
                                                                            Visibility="Collapsed"
-                                                                           Text="{DynamicResource Bots_Twitch_ExpiredCredentials}" />
+                                                                           Text="{DynamicResource Bots_Twitch_ExpiredCredentials}"
+                                                                           Loaded="FrameworkElementLoaded" />
                                                                 <StackPanel Orientation="Horizontal"
                                                                             Margin="10">
                                                                     <Label Content="{DynamicResource Bots_Twitch_ChannelName_Label}" />
                                                                     <TextBox x:Name="TB_Twitch_Channel"
+                                                                             Tag="{StaticResource BotIdKey_Twitch_Channel_Name}"
                                                                              Text="{Binding TwitchChannelName}"
                                                                              SourceUpdated="TextBox_SourceUpdated"
                                                                              PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                              TargetUpdated="TextBox_TwitchChannelBotNames_TargetUpdated"
                                                                              TextChanged="TextBox_TextChanged"
                                                                              TextInput="TextBox_TextChanged"
-                                                                             LostFocus="TextBox_TextChanged" />
+                                                                             LostFocus="TextBox_TextChanged"
+                                                                             Loaded="FrameworkElementLoaded" />
                                                                 </StackPanel>
                                                                 <StackPanel Orientation="Horizontal"
                                                                             Margin="10,0">
                                                                     <Label Content="{DynamicResource Bots_Twitch_TokenScope_Label}" />
                                                                     <TextBox x:Name="TextBox_TwitchScopesDiffOauthBot"
+                                                                             Tag="{StaticResource BotIdKey_Twitch_Scopes_DiffAccount}"
                                                                              BorderBrush="Blue"
                                                                              BorderThickness="1"
                                                                              IsReadOnly="True"
                                                                              PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                              SourceUpdated="TextBox_SourceUpdated"
                                                                              DataContext=""
-                                                                             Text="{Binding Mode=OneWay, Source={x:Static StaticLib:OptionFlags.CredentialsTwitchScopesDiffOauthBot}}" />
+                                                                             Text="{Binding Mode=OneWay, Source={x:Static StaticLib:OptionFlags.CredentialsTwitchScopesDiffOauthBot}}"
+                                                                             Loaded="FrameworkElementLoaded" />
                                                                     <TextBox x:Name="TextBox_TwitchScopesOauthSame"
+                                                                             Tag="{StaticResource BotIdKey_Twitch_Scopes_SameAccount}"
                                                                              BorderBrush="Blue"
                                                                              BorderThickness="1"
                                                                              IsReadOnly="True"
@@ -1003,7 +1075,8 @@
                                                                              Visibility="Collapsed"
                                                                              SourceUpdated="TextBox_SourceUpdated"
                                                                              DataContext=""
-                                                                             Text="{Binding Mode=OneWay, Source={x:Static StaticLib:OptionFlags.CredentialsTwitchScopesOauthSame}}" />
+                                                                             Text="{Binding Mode=OneWay, Source={x:Static StaticLib:OptionFlags.CredentialsTwitchScopesOauthSame}}"
+                                                                             Loaded="FrameworkElementLoaded" />
                                                                 </StackPanel>
                                                                 <TextBlock Width="300"
                                                                            Text="{DynamicResource Bots_Twitch_SingleChannelNote}"
@@ -1014,13 +1087,15 @@
                                                                             Margin="10">
                                                                     <Label Content="{DynamicResource Bots_Twitch_BotUserName_Label}" />
                                                                     <TextBox x:Name="TB_Twitch_BotUser"
+                                                                             Tag="{StaticResource BotIdKey_Twitch_Bot_Name}"
                                                                              Text="{Binding TwitchBotUserName, Mode=TwoWay}"
                                                                              SourceUpdated="TextBox_SourceUpdated"
                                                                              PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                              TargetUpdated="TextBox_TwitchChannelBotNames_TargetUpdated"
                                                                              TextChanged="TextBox_TextChanged"
                                                                              TextInput="TextBox_TextChanged"
-                                                                             LostFocus="TextBox_TextChanged" />
+                                                                             LostFocus="TextBox_TextChanged"
+                                                                             Loaded="FrameworkElementLoaded" />
                                                                 </StackPanel>
                                                                 <StackPanel Orientation="Horizontal"
                                                                             Margin="10">
@@ -1029,7 +1104,7 @@
                                                                             Width="110"
                                                                             ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                             Click="RefreshButton_Click"
-                                                                            LostFocus="Settings_LostFocus" />
+                                                                            LostFocus="Settings_LostFocus_Twitch" />
                                                                     <Label x:Name="Label_Twitch_RefreshDate"
                                                                            Width="Auto"
                                                                            Content="{Binding TwitchBotTokenDate, FallbackValue=1/1/1900, Mode=TwoWay, StringFormat=MM/dd/yyyy}" />
@@ -1045,45 +1120,56 @@
                                                                                     Margin="10">
                                                                             <Label Content="{DynamicResource Bots_Twitch_ClientId_Label}" />
                                                                             <TextBox x:Name="TB_Twitch_ClientID"
+                                                                                     Tag="{StaticResource BotIdKey_Twitch_Bot_ClientId}"
                                                                                      Text="{Binding TwitchBotClientID, Mode=TwoWay}"
                                                                                      ToolTip="{DynamicResource Bots_Twitch_ClientId_Tooltip}"
                                                                                      PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                                      SourceUpdated="TextBox_SourceUpdated"
-                                                                                     TargetUpdated="TextBox_SourceUpdated" />
+                                                                                     TargetUpdated="TextBox_SourceUpdated"
+                                                                                     Loaded="FrameworkElementLoaded" />
                                                                         </StackPanel>
                                                                         <StackPanel Orientation="Horizontal"
                                                                                     Margin="10">
                                                                             <Label Content="{DynamicResource Bots_Twitch_AccessToken_Label}" />
                                                                             <TextBox x:Name="TB_Twitch_AccessToken"
+                                                                                     Tag="{StaticResource BotIdKey_Twitch_Bot_AccessToken}"
                                                                                      Text="{Binding TwitchBotAccessToken, Mode=TwoWay}"
                                                                                      PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                                      SourceUpdated="TextBox_SourceUpdated"
-                                                                                     TargetUpdated="TextBox_SourceUpdated" />
+                                                                                     TargetUpdated="TextBox_SourceUpdated"
+                                                                                     Loaded="FrameworkElementLoaded" />
                                                                         </StackPanel>
                                                                         <StackPanel Orientation="Horizontal"
                                                                                     Margin="10">
                                                                             <Label Content="{DynamicResource Bots_Twitch_RefreshToken_Label}" />
                                                                             <TextBox x:Name="TB_Twitch_RefreshToken"
+                                                                                     Tag="{StaticResource BotIdKey_Twitch_Bot_AccessToken}"
                                                                                      Text="{Binding TwitchBotRefreshToken, Mode=TwoWay}"
                                                                                      PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                                      SourceUpdated="TextBox_SourceUpdated"
-                                                                                     TargetUpdated="TextBox_SourceUpdated" />
+                                                                                     TargetUpdated="TextBox_SourceUpdated"
+                                                                                     Loaded="FrameworkElementLoaded" />
                                                                         </StackPanel>
                                                                         <StackPanel Orientation="Horizontal"
+                                                                                    Tag="{StaticResource BotIdKey_Twitch_Bot_NoScopes_Token}"
                                                                                     Margin="10"
-                                                                                    x:Name="SP_Twitch_UserToken_NoScopes_Bot">
+                                                                                    x:Name="SP_Twitch_UserToken_NoScopes_Bot"
+                                                                                    Loaded="FrameworkElementLoaded">
                                                                             <TextBlock Text="{DynamicResource Bots_Twitch_NoScopesExplanation}" />
                                                                             <Label Content="{DynamicResource Bots_Twitch_NoScopesToken_Label}" />
                                                                             <TextBox TextWrapping="Wrap"
                                                                                      Text="{Binding TwitchStreamerNoScopesAccessToken, Mode=TwoWay}"
                                                                                      PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
-                                                                                     SourceUpdated="TextBox_SourceUpdated" />
+                                                                                     SourceUpdated="TextBox_SourceUpdated"
+                                                                                     Loaded="FrameworkElementLoaded" />
                                                                             <Button x:Name="Btn_Twitch_RefreshDate_NoScopes"
+                                                                                    Tag="{StaticResource BotIdKey_Twitch_Bot_ReAuthEverythingBtn}"
                                                                                     Content="{DynamicResource Bots_Twitch_RefreshDueDate_Button}"
                                                                                     Width="110"
                                                                                     ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                                     Click="RefreshButtonNoScopes_Click"
-                                                                                    LostFocus="Settings_LostFocus" />
+                                                                                    LostFocus="Settings_LostFocus_Twitch"
+                                                                                    Loaded="FrameworkElementLoaded" />
                                                                             <Label x:Name="Label_Twitch_RefreshDate_NoScopes"
                                                                                    Width="Auto"
                                                                                    Content="{Binding TwitchStreamerNoScopesTokenDate, FallbackValue=1/1/1900, Mode=TwoWay, StringFormat=MM/dd/yyyy}" />
@@ -1093,9 +1179,11 @@
                                                             </StackPanel>
                                                         </GroupBox>
                                                         <GroupBox x:Name="GroupBox_Twitch_AdditionalStreamerCredentials"
+                                                                  Tag="{StaticResource BotIdKey_Twitch_SecondAccount_Bloc}"
                                                                   Header="{DynamicResource Bots_Twitch_StreamerCredentials_Header}"
                                                                   Visibility="Collapsed"
-                                                                  Width="Auto">
+                                                                  Width="Auto"
+                                                                  Loaded="FrameworkElementLoaded">
                                                             <StackPanel>
                                                                 <TextBlock Text="{DynamicResource Bots_Twitch_StreamerCredentials_Explanation}"
                                                                            Width="400"
@@ -1104,19 +1192,21 @@
                                                                             Margin="10">
                                                                     <TextBlock x:Uid="ExpiredToken"
                                                                                x:Name="TextBlock_ExpiredStreamerCredentialsMsg"
+                                                                               Tag="{StaticResource BotIdKey_Twitch_ExpiredCredentials_StreamerMsg}"
                                                                                Foreground="#FFF71553"
                                                                                FontSize="18"
                                                                                HorizontalAlignment="Center"
                                                                                MaxWidth="550"
                                                                                TextAlignment="Center"
                                                                                Visibility="Collapsed"
-                                                                               Text="{DynamicResource Bots_Twitch_ExpiredCredentials}" />
+                                                                               Text="{DynamicResource Bots_Twitch_ExpiredCredentials}"
+                                                                               Loaded="FrameworkElementLoaded" />
                                                                     <Button x:Name="Btn_Twitch_RefreshDate_Streamer"
                                                                             Content="{DynamicResource Bots_Twitch_RefreshDueDate_Button}"
                                                                             Width="110"
                                                                             ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                             Click="RefreshStreamButton_Click"
-                                                                            LostFocus="Settings_LostFocus" />
+                                                                            LostFocus="Settings_LostFocus_Twitch" />
                                                                     <Label x:Name="Label_Twitch_StreamerRefreshDate"
                                                                            Width="Auto"
                                                                            Content="{Binding TwitchStreamerTokenDate, FallbackValue=1/1/1900, Mode=TwoWay, StringFormat=MM/dd/yyyy}" />
@@ -1133,10 +1223,12 @@
                                                                                     Margin="10">
                                                                             <Label Content="{DynamicResource Bots_Twitch_ClientId_Label}" />
                                                                             <TextBox TextWrapping="Wrap"
+                                                                                     Tag="{StaticResource BotIdKey_Twitch_Streamer_ClientId}"
                                                                                      Text="{Binding TwitchStreamerClientId, Mode=TwoWay}"
                                                                                      PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                                      ToolTip="{DynamicResource Bots_Twitch_ClientId_Tooltip}"
-                                                                                     SourceUpdated="TextBox_SourceUpdated" />
+                                                                                     SourceUpdated="TextBox_SourceUpdated"
+                                                                                     Loaded="FrameworkElementLoaded" />
                                                                         </StackPanel>
                                                                         <StackPanel Orientation="Horizontal"
                                                                                     Margin="10">
@@ -1152,9 +1244,11 @@
                                                                             <Label Content="{DynamicResource Bots_Twitch_AccessToken_Label}" />
                                                                             <TextBox TextWrapping="Wrap"
                                                                                      x:Name="TB_TwitchStreamerAccessToken"
+                                                                                     Tag="{StaticResource BotIdKey_Twitch_Streamer_AccessToken}"
                                                                                      Text="{Binding TwitchStreamerAccessToken, Mode=TwoWay}"
                                                                                      PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
-                                                                                     SourceUpdated="TextBox_SourceUpdated" />
+                                                                                     SourceUpdated="TextBox_SourceUpdated"
+                                                                                     Loaded="FrameworkElementLoaded" />
                                                                         </StackPanel>
                                                                         <StackPanel Orientation="Vertical"
                                                                                     Margin="10"
@@ -1164,9 +1258,11 @@
                                                                             <StackPanel Orientation="Horizontal">
                                                                                 <Label Content="{DynamicResource Bots_Twitch_NoScopesToken_Label}" />
                                                                                 <TextBox TextWrapping="Wrap"
+                                                                                         Tag="{StaticResource BotIdKey_Twitch_Streamer_AccessToken}"
                                                                                          Text="{Binding TwitchStreamerNoScopesAccessToken, Mode=TwoWay}"
                                                                                          PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
-                                                                                         SourceUpdated="TextBox_SourceUpdated" />
+                                                                                         SourceUpdated="TextBox_SourceUpdated"
+                                                                                         Loaded="FrameworkElementLoaded" />
                                                                             </StackPanel>
                                                                             <StackPanel Orientation="Horizontal">
                                                                                 <Button x:Name="Btn_Twitch_RefreshDate_NoScopesStreamer"
@@ -1174,7 +1270,7 @@
                                                                                         Width="110"
                                                                                         ToolTip="{DynamicResource Bots_Twitch_RefreshDueDate_Tooltip}"
                                                                                         Click="RefreshButtonNoScopes_Click"
-                                                                                        LostFocus="Settings_LostFocus" />
+                                                                                        LostFocus="Settings_LostFocus_Twitch" />
                                                                                 <Label x:Name="Label_Twitch_RefreshDate_NoScopesStreamer"
                                                                                        Width="Auto"
                                                                                        Content="{Binding TwitchStreamerNoScopesTokenDate, FallbackValue=1/1/1900, Mode=TwoWay, StringFormat=MM/dd/yyyy}" />
@@ -1228,18 +1324,22 @@
                                                                         <TextBlock Width="90"
                                                                                    Text="{DynamicResource Bots_Twitch_ClientId_Label}" />
                                                                         <TextBox Text="{Binding TwitchAuthBotClientId}"
+                                                                                 Tag="{StaticResource BotIdKey_Twitch_Bot_ClientId}"
                                                                                  SourceUpdated="TextBox_SourceUpdated"
                                                                                  TargetUpdated="TextBox_SourceUpdated"
-                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll" />
+                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
+                                                                                 Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                     <StackPanel Orientation="Horizontal"
                                                                                 Margin="10">
                                                                         <TextBlock Width="90"
                                                                                    Text="{DynamicResource Bots_Twitch_ClientSecret_Label}" />
                                                                         <TextBox Text="{Binding TwitchAuthBotClientSecret}"
+                                                                                 Tag="{StaticResource BotIdKey_Twitch_Bot_ClientSecret}"
                                                                                  SourceUpdated="TextBox_SourceUpdated"
                                                                                  TargetUpdated="TextBox_SourceUpdated"
-                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll" />
+                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
+                                                                                 Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                     <CheckBox Visibility="Collapsed"
                                                                               IsChecked="{Binding TwitchAuthUseInternalBrowser}">
@@ -1253,29 +1353,37 @@
                                                                     <StackPanel Orientation="Horizontal"
                                                                                 HorizontalAlignment="Center">
                                                                         <Button x:Name="Twitch_AuthCode_Button_AuthorizeBot"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Bot_AuthorizeBtn}"
                                                                                 Content="{DynamicResource Bots_Twitch_AuthorizeBotToken}"
                                                                                 Width="160"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthCode_ApproveBotURL" />
+                                                                                Click="Button_TwitchAuthCode_ApproveBotURL"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                         <Button x:Name="Twitch_AuthCode_Button_AuthorizeBot_Reauthorize"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Bot_ClearAuthBtn}"
                                                                                 Content="{DynamicResource Bots_Twitch_ClearBotToken}"
                                                                                 Width="160"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthToken_ReAuthorize" />
+                                                                                Click="Button_TwitchAuthToken_ReAuthorize"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                     <StackPanel Orientation="Horizontal">
                                                                         <Button x:Name="Twitch_AuthCode_NoScopes_Button_AuthorizeBot"
                                                                                 Visibility="Collapsed"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Bot_NoScopes_AuthorizeBtn}"
                                                                                 Content="{DynamicResource Bots_Twitch_AuthorizeNoScopes}"
                                                                                 Width="175"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthCode_NoScopes_ApproveURL" />
+                                                                                Click="Button_TwitchAuthCode_NoScopes_ApproveURL"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                         <Button x:Name="Twitch_AuthCode_Button_NoScopesBot_Reauthorize"
                                                                                 Visibility="Collapsed"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Bot_NoScopes_ClearAuthBtn}"
                                                                                 Content="{DynamicResource Bots_Twitch_ClearNoScopes}"
                                                                                 Width="175"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthToken_ReAuthorize" />
+                                                                                Click="Button_TwitchAuthToken_ReAuthorize"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                 </StackPanel>
                                                             </Expander>
@@ -1296,18 +1404,22 @@
                                                                         <TextBlock Width="90"
                                                                                    Text="{DynamicResource Bots_Twitch_ClientId_Label}" />
                                                                         <TextBox Text="{Binding TwitchAuthStreamerClientId}"
+                                                                                 Tag="{StaticResource BotIdKey_Twitch_Streamer_ClientId}"
                                                                                  SourceUpdated="TextBox_SourceUpdated"
                                                                                  TargetUpdated="TextBox_SourceUpdated"
-                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll" />
+                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
+                                                                                 Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                     <StackPanel Orientation="Horizontal"
                                                                                 Margin="10">
                                                                         <TextBlock Width="90"
                                                                                    Text="{DynamicResource Bots_Twitch_ClientSecret_Label}" />
                                                                         <TextBox Text="{Binding TwitchAuthStreamerClientSecret}"
+                                                                                 Tag="{StaticResource BotIdKey_Twitch_Streamer_ClientSecret}"
                                                                                  SourceUpdated="TextBox_SourceUpdated"
                                                                                  TargetUpdated="TextBox_SourceUpdated"
-                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll" />
+                                                                                 PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
+                                                                                 Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                     <CheckBox Visibility="Collapsed"
                                                                               IsChecked="{Binding TwitchAuthUseInternalBrowser}">
@@ -1321,30 +1433,38 @@
                                                                     <StackPanel Orientation="Horizontal"
                                                                                 HorizontalAlignment="Center">
                                                                         <Button x:Name="Twitch_AuthCode_Button_AuthorizeStreamer"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Streamer_AuthorizeBtn}"
                                                                                 Content="{DynamicResource Bots_Twitch_AuthorizeScopesToken}"
                                                                                 Width="160"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthCode_ApproveStreamerURL" />
+                                                                                Click="Button_TwitchAuthCode_ApproveStreamerURL"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                         <Button x:Name="Twitch_AuthCode_Button_AuthorizeStreamer_Reauthorize"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Streamer_ClearAuthBtn}"
                                                                                 Content="{DynamicResource Bots_Twitch_ClearStreamerToken}"
                                                                                 Width="160"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthToken_ReAuthorize" />
+                                                                                Click="Button_TwitchAuthToken_ReAuthorize"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                     <StackPanel Orientation="Horizontal"
                                                                                 HorizontalAlignment="Center">
                                                                         <Button x:Name="Twitch_AuthCode_NoScopes_Button_AuthorizeStreamer"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Bot_NoScopes_AuthorizeBtn}"
                                                                                 Visibility="Collapsed"
                                                                                 Content="{DynamicResource Bots_Twitch_AuthorizeNoScopes}"
                                                                                 Width="175"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthCode_NoScopes_ApproveURL" />
+                                                                                Click="Button_TwitchAuthCode_NoScopes_ApproveURL"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                         <Button x:Name="Twitch_AuthCode_NoScopes_Button_AuthorizeStreamer_NoScopes_Reauthorize"
+                                                                                Tag="{StaticResource BotIdKey_Twitch_Bot_NoScopes_ClearAuthBtn}"
                                                                                 Visibility="Collapsed"
                                                                                 Content="{DynamicResource Bots_Twitch_ClearNoScopes}"
                                                                                 Width="175"
                                                                                 Margin="5"
-                                                                                Click="Button_TwitchAuthToken_ReAuthorize" />
+                                                                                Click="Button_TwitchAuthToken_ReAuthorize"
+                                                                                Loaded="FrameworkElementLoaded" />
                                                                     </StackPanel>
                                                                 </StackPanel>
                                                             </Expander>
@@ -1362,6 +1482,7 @@
                                                                     <TextBlock Width="100"
                                                                                Text="{DynamicResource Bots_Twitch_ChannelName_Label}" />
                                                                     <TextBox x:Name="TextBox_TwitchChannelUserName"
+                                                                             Tag="{StaticResource BotIdKey_Twitch_Channel_Name}"
                                                                              Height="22"
                                                                              Text="{Binding TwitchChannelName}"
                                                                              SourceUpdated="TextBox_SourceUpdated"
@@ -1369,30 +1490,35 @@
                                                                              TargetUpdated="TextBox_TwitchChannelBotNames_TargetUpdated"
                                                                              TextChanged="TextBox_TextChanged"
                                                                              TextInput="TextBox_TextChanged"
-                                                                             LostFocus="TextBox_TextChanged" />
+                                                                             LostFocus="TextBox_TextChanged"
+                                                                             Loaded="FrameworkElementLoaded" />
                                                                 </StackPanel>
                                                                 <StackPanel Orientation="Horizontal"
                                                                             Margin="10">
                                                                     <TextBlock Width="100"
                                                                                Text="{DynamicResource Bots_Twitch_BotUserName_Label}" />
                                                                     <TextBox x:Name="TextBox_TwitchBotUserName"
+                                                                             Tag="{StaticResource BotIdKey_Twitch_Bot_Name}"
                                                                              Text="{Binding TwitchBotUserName}"
                                                                              SourceUpdated="TextBox_SourceUpdated"
                                                                              PreviewMouseLeftButtonDown="PreviewMouseLeftButton_SelectAll"
                                                                              TargetUpdated="TextBox_TwitchChannelBotNames_TargetUpdated"
                                                                              TextChanged="TextBox_TextChanged"
                                                                              TextInput="TextBox_TextChanged"
-                                                                             LostFocus="TextBox_TextChanged" />
+                                                                             LostFocus="TextBox_TextChanged"
+                                                                             Loaded="FrameworkElementLoaded" />
                                                                 </StackPanel>
                                                             </StackPanel>
                                                         </GroupBox>
                                                         <Button DockPanel.Dock="Top"
                                                                 x:Name="Button_TwitchAuthCode_All_ForceReAuthorization"
+                                                                Tag="{StaticResource BotIdKey_Twitch_Bot_ReAuthEverythingBtn}"
                                                                 Content="{DynamicResource Bots_Twitch_ForceReauth}"
                                                                 Width="180"
                                                                 Margin="10"
                                                                 IsEnabled="True"
-                                                                Click="Button_TwitchAuthToken_ReAuthorize" />
+                                                                Click="Button_TwitchAuthToken_ReAuthorize"
+                                                                Loaded="FrameworkElementLoaded" />
                                                         <TextBlock Width="400"
                                                                    Text="{DynamicResource Bots_Twitch_NoScopesNote}" />
                                                     </StackPanel>
@@ -1895,17 +2021,13 @@
                                                               Unchecked="CheckDebug">
                                                         <TextBlock Text="{DynamicResource Options_DebugLiveStream}" />
                                                     </CheckBox>
-                                                    <CheckBox IsChecked="{Binding ManageClearButtonEnabled}"
-                                                              Checked="SetVisibility"
-                                                              Unchecked="SetVisibility">
+                                                    <CheckBox IsChecked="{Binding ManageClearButtonEnabled, NotifyOnSourceUpdated=True}">
                                                         <CheckBox.ToolTip>
                                                             <TextBlock Text="{DynamicResource Options_ManageClearButton_Tooltip}" />
                                                         </CheckBox.ToolTip>
                                                         <TextBlock Text="{DynamicResource Options_ManageClearButton}" />
                                                     </CheckBox>
-                                                    <CheckBox IsChecked="{Binding EnableManageDataOptions}"
-                                                              Checked="SetVisibility"
-                                                              Unchecked="SetVisibility">
+                                                    <CheckBox IsChecked="{Binding EnableManageDataOptions}">
                                                         <CheckBox.ToolTip>
                                                             <TextBlock Text="{DynamicResource Options_EnableManageData_Tooltip}" />
                                                         </CheckBox.ToolTip>
@@ -1993,13 +2115,13 @@
                                                         <TextBlock Text="{DynamicResource Options_MediaOverlay_ClickNote}" />
                                                     </Label>
                                                     <CheckBox x:Name="CheckBox_MediaOverlay_Enable"
-                                                              IsChecked="{Binding MediaOverlayEnabled}"
+                                                              IsChecked="{Binding MediaOverlayEnabled, NotifyOnSourceUpdated=True}"
                                                               Checked="CheckBox_Checked_PanelVisibility"
                                                               Unchecked="CheckBox_Checked_PanelVisibility">
                                                         <TextBlock Text="{DynamicResource Options_MediaOverlay_Enable}" />
                                                     </CheckBox>
                                                     <StackPanel x:Name="StackPanel_MediaOverlay_MediaOptions"
-                                                                Visibility="Collapsed"
+                                                                Visibility="{Binding MediaOverlayEnabled, Converter={StaticResource BoolVisibilityConverter}}"
                                                                 Loaded="CheckBox_Checked_PanelVisibility"
                                                                 Margin="0,0,0,0">
                                                         <CheckBox IsChecked="{Binding MediaOverlayChannelPoints}">
@@ -2020,14 +2142,14 @@
                                             <GroupBox Header="{DynamicResource Options_MediaOverlay_MultiEventHeader}">
                                                 <StackPanel>
                                                     <CheckBox Name="Options_MediaOverlay_CheckBox_UseMultipleEvents"
-                                                              IsChecked="{Binding MediaOverlayUseMultipleEvents}"
+                                                              IsChecked="{Binding MediaOverlayUseMultipleEvents, NotifyOnSourceUpdated=True}"
                                                               Checked="CheckBox_Checked_PanelVisibility"
                                                               Unchecked="CheckBox_Checked_PanelVisibility">
                                                         <TextBlock Text="{DynamicResource Options_MediaOverlay_UseMultipleEvents}" />
                                                     </CheckBox>
                                                     <StackPanel Name="Options_MediaOverlay_StackPanel_MultiEventOptions"
                                                                 Loaded="CheckBox_Checked_PanelVisibility"
-                                                                Visibility="Collapsed">
+                                                                Visibility="{Binding MediaOverlayUseMultipleEvents, Converter={StaticResource BoolVisibilityConverter}}">
                                                         <TextBlock Text="{DynamicResource Options_MediaOverlay_UseMultiple_Info}" />
                                                         <RadioButton IsChecked="{Binding MediaOverlayUseElimRandom}">
                                                             <TextBlock Text="{DynamicResource Options_MediaOverlay_UseMultiple_EliminationRandom}" />
@@ -2107,19 +2229,16 @@
                                             <GroupBox Header="{DynamicResource Options_ModerateFollows_Header}">
                                                 <StackPanel>
                                                     <CheckBox x:Name="CheckBox_ModFollower_BanEnable"
-                                                              IsChecked="{Binding TwitchFollowerAutoBanBots}"
-                                                              Checked="CheckBox_Checked_PanelVisibility"
-                                                              Unchecked="CheckBox_Checked_PanelVisibility">
+                                                              IsChecked="{Binding TwitchFollowerAutoBanBots, NotifyOnSourceUpdated=True}">
                                                         <StackPanel>
-                                                            <TextBlock TextDecorations="Strikethrough">
-                                                                <Run Text="{DynamicResource Options_ModerateFollows_Enable}" /></TextBlock>
+                                                            <TextBlock TextDecorations="Strikethrough"
+                                                                       Text="{DynamicResource Options_ModerateFollows_Enable}" />
                                                             <TextBlock Text="{DynamicResource Options_ModerateFollows_Note}" />
                                                         </StackPanel>
                                                     </CheckBox>
                                                     <StackPanel x:Name="StackPanel_ModerateFollowers_Count"
                                                                 Orientation="Vertical"
-                                                                Visibility="Hidden"
-                                                                Loaded="CheckBox_Checked_PanelVisibility">
+                                                                Visibility="{Binding TwitchFollowerAutoBanBots, Converter={StaticResource BoolVisibilityConverter}}">
                                                         <TextBlock Text="{DynamicResource Options_ModerateFollows_ClusterNote}" />
                                                         <StackPanel Orientation="Horizontal">
                                                             <Label Content="{DynamicResource Options_ModerateFollows_Choose}" />
@@ -2169,7 +2288,7 @@
                                                                     SelectionEnd="60"
                                                                     Margin="5,0"
                                                                     IsSnapToTickEnabled="True"
-                                                                    LostFocus="Settings_LostFocus"
+                                                                    LostFocus="Settings_LostFocus_Twitch"
                                                                     LargeChange="50"
                                                                     TickFrequency="5">
                                                                 <Slider.ToolTip>
@@ -2178,8 +2297,8 @@
                                                             </Slider>
                                                         </StackPanel>
                                                     </GroupBox>
-                                                    <TextBlock Visibility="Collapsed">
-                                                        <Run Text="{DynamicResource Options_ModerationML_Note}" /></TextBlock>
+                                                    <TextBlock Visibility="Collapsed"
+                                                               Text="{DynamicResource Options_ModerationML_Note}" />
                                                     <CheckBox IsChecked="{Binding ModerateUserLearnMsgs}">
                                                         <TextBlock Text="{DynamicResource Options_ModerateUserLearn}" />
                                                     </CheckBox>
@@ -2444,7 +2563,8 @@
                                             </GroupBox>
                                             <!-- Data Management (last group in this sub-tab) -->
                                             <GroupBox x:Name="GroupBox_ManageDataOptions"
-                                                      Header="{DynamicResource Options_DataManagement_Header}">
+                                                      Header="{DynamicResource Options_DataManagement_Header}"
+                                                      Visibility="{Binding EnableManageDataOptions, Source={x:Static s:Settings.Default}, NotifyOnSourceUpdated=True, Converter={StaticResource BoolVisibilityConverter}}">
                                                 <StackPanel>
                                                     <Label>
                                                         <TextBlock Foreground="Red"
@@ -2472,8 +2592,8 @@
                                                     </CheckBox>
                                                     <GroupBox Header="{DynamicResource Options_Data_Interlinked_Header}">
                                                         <StackPanel Orientation="Vertical">
-                                                            <TextBlock ToolTip="{DynamicResource Options_Data_FollowerDependency_Tooltip}">
-                                        <Run Text="{DynamicResource Options_Data_FollowerDependency}" /></TextBlock>
+                                                            <TextBlock ToolTip="{DynamicResource Options_Data_FollowerDependency_Tooltip}"
+                                                                       Text="{DynamicResource Options_Data_FollowerDependency}" />
                                                             <CheckBox x:Name="CheckBox_ManageUsers"
                                                                       IsChecked="{Binding ManageUsers}"
                                                                       Click="CheckBox_ManageData_Click">
@@ -2629,15 +2749,12 @@
                                                         <TextBlock Text="{DynamicResource Options_Twitch_FollowOptions_PruneNonFollowers}" />
                                                     </CheckBox>
                                                     <CheckBox x:Name="CheckBox_TwitchFollower_LimitMsgs"
-                                                              IsChecked="{Binding TwitchFollowerEnableMsgLimit}"
-                                                              Checked="CheckBox_Checked_PanelVisibility"
-                                                              Unchecked="CheckBox_Checked_PanelVisibility">
+                                                              IsChecked="{Binding TwitchFollowerEnableMsgLimit, NotifyOnSourceUpdated=True}">
                                                         <TextBlock Text="{DynamicResource Options_Twitch_FollowOptions_LimitMessages}" />
                                                     </CheckBox>
                                                     <StackPanel x:Name="StackPanel_TwitchFollower_LimitMsgs_Count"
                                                                 Orientation="Vertical"
-                                                                Visibility="Collapsed"
-                                                                Loaded="CheckBox_Checked_PanelVisibility">
+                                                                Visibility="{Binding TwitchFollowerEnableMsgLimit, Converter={StaticResource BoolVisibilityConverter}}">
                                                         <TextBlock Text="{DynamicResource Options_Twitch_FollowOptions_LimitNote}" />
                                                         <StackPanel Orientation="Horizontal">
                                                             <TextBlock Text="{DynamicResource Options_Twitch_FollowOptions_LimitChoose}" />
@@ -2660,9 +2777,7 @@
                                                                 LargeChange="5" />
                                                     </StackPanel>
                                                     <CheckBox x:Name="CheckBox_TwitchFollower_AutoRefresh"
-                                                              IsChecked="{Binding TwitchFollowerAutoRefresh, Mode=TwoWay}"
-                                                              Checked="CheckBox_Checked_PanelVisibility"
-                                                              Unchecked="CheckBox_Checked_PanelVisibility">
+                                                              IsChecked="{Binding TwitchFollowerAutoRefresh, Mode=TwoWay, NotifyOnSourceUpdated=True}">
                                                         <CheckBox.ToolTip>
                                                             <TextBlock Text="{DynamicResource Options_Twitch_FollowOptions_AutoRefresh_Tooltip}" />
                                                         </CheckBox.ToolTip>
@@ -2670,7 +2785,7 @@
                                                     </CheckBox>
                                                     <StackPanel x:Name="StackPanel_TwitchFollows_RefreshHrs"
                                                                 Orientation="Horizontal"
-                                                                Visibility="Hidden"
+                                                                Visibility="{Binding TwitchFollowerAutoRefresh, Converter={StaticResource BoolVisibilityConverter}}"
                                                                 Loaded="CheckBox_Checked_PanelVisibility">
                                                         <Label Content="{DynamicResource Options_Twitch_FollowOptions_RefreshHours_Label}" />
                                                         <ComboBox x:Name="ComboBox_TwitchFollower_RefreshHrs"
@@ -2970,7 +3085,7 @@
                     </TabItem>
                     <TabItem Header="{DynamicResource Schedule_TabHeader}"
                              x:Name="TabItem_Schedule"
-                             Visibility="Collapsed"
+                             Visibility="{Binding ScheduleUseSchedule, Source={x:Static s:Settings.Default}, Converter={StaticResource BoolVisibilityConverter}}"
                              VerticalAlignment="Stretch">
                         <StackPanel>
                             <TextBlock Text="{DynamicResource Schedule_Tab_OverallInfo}" />
@@ -2982,7 +3097,8 @@
                                                                           x:Name="DayOfWeekToNameConverter" />
                                     </TabItem.Resources>
                                     <StackPanel>
-                                        <Grid DataContext="{Binding Source={StaticResource ScheduleItem_Twitch}}" HorizontalAlignment="Center"
+                                        <Grid DataContext="{Binding Source={StaticResource ScheduleItem_Twitch}}"
+                                              HorizontalAlignment="Center"
                                               Margin="0,5,0,10">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto" />
@@ -3419,6 +3535,7 @@
                                                                 Height="20"
                                                                 Width="130"
                                                                 Margin="70,0,15,0"
+                                                                IsEnabled="{Binding ManageClearButtonEnabled, Source={x:Static s:Settings.Default}}"
                                                                 Click="Button_ClearNonFollowers_Click">
                                                             <Button.ToolTip>
                                                                 <TextBlock Text="{DynamicResource Data_UserData_ClearNonFollowers_Tooltip}" />
@@ -3428,6 +3545,7 @@
                                                                 Content="{DynamicResource Data_UserData_ResetWatchTime}"
                                                                 Height="20"
                                                                 Width="120"
+                                                                IsEnabled="{Binding ManageClearButtonEnabled, Source={x:Static s:Settings.Default}}"
                                                                 Click="Button_ClearWatchTime_Click"
                                                                 Margin="15,0,15,0" />
                                                     </StackPanel>
@@ -3632,6 +3750,7 @@
                                                                 Height="20"
                                                                 Width="147"
                                                                 Content="{DynamicResource Data_Currency_ClearAllValues}"
+                                                                IsEnabled="{Binding ManageClearButtonEnabled, Source={x:Static s:Settings.Default}}"
                                                                 VerticalAlignment="Center"
                                                                 HorizontalAlignment="Right"
                                                                 Click="Button_ClearCurrencyAccrlValues_Click" />
@@ -4340,7 +4459,8 @@
                                 </TabItem>
                                 <!-- Overlays sub-tab -->
                                 <TabItem x:Name="TabItem_Overlays"
-                                         Header="{DynamicResource Data_Overlays_SubHeader}">
+                                         Header="{DynamicResource Data_Overlays_SubHeader}"
+                                         Visibility="{Binding MediaOverlayEnabled, Source={x:Static s:Settings.Default}, Converter={StaticResource BoolVisibilityConverter}}">
                                     <TabControl>
                                         <!-- Events inner tab -->
                                         <TabItem Header="{DynamicResource Data_Overlays_Events_SubHeader}">
@@ -4825,70 +4945,6 @@
                             </TabControl>
                         </DockPanel>
                     </TabItem>
-                    <TabItem Header="{DynamicResource Logs_TabHeader}">
-                        <TabControl>
-                            <TabItem Header="{DynamicResource Logs_BotStatus_Tab}">
-                                <TabItem.Resources>
-                                    <DataTemplate x:Key="AppStatTemplate">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Label Width="200"
-                                                   Content="{Binding Name}" />
-                                            <Label Content="{Binding Value, Converter={StaticResource AppDataConverter}}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                    <Style TargetType="{x:Type ListBoxItem}">
-                                        <Setter Property="ContentTemplate"
-                                                Value="{StaticResource AppStatTemplate}" />
-                                    </Style>
-                                </TabItem.Resources>
-                                <ListBox DataContext="{DynamicResource AppStats}"
-                                         BorderBrush="{DynamicResource ForegroundText}"
-                                         BorderThickness="2,2,1,2"
-                                         Padding="5">
-                                    <ListBoxItem Content="{Binding Header}"
-                                                 BorderThickness="0,0,0,1"
-                                                 BorderBrush="{DynamicResource ForegroundText}" />
-                                    <ListBoxItem Content="{Binding Threads}" />
-                                    <ListBoxItem Content="{Binding ClosedThreads}" />
-                                    <ListBoxItem Content="{Binding Uptime}" />
-                                </ListBox>
-                            </TabItem>
-                            <TabItem Header="{DynamicResource Logs_TwitchStatus_Tab}"
-                                     GotFocus="TabItem_GotFocus">
-                                <GroupBox Header="{DynamicResource Logs_BotStatusLog_Header}"
-                                          BorderBrush="Black"
-                                          Width="Auto">
-                                    <DockPanel>
-                                        <StackPanel Orientation="Horizontal"
-                                                    DockPanel.Dock="Top"
-                                                    DataContext="{Binding Source={x:Static s:Settings.Default}}">
-                                            <CheckBox IsChecked="{Binding LogBotStatus}"
-                                                      Margin="3"
-                                                      ToolTip="{DynamicResource Logs_BotStatusLog_Tooltip}">
-                                                <TextBlock Text="{DynamicResource Logs_EnableBotStatus}" />
-                                            </CheckBox>
-                                            <CheckBox IsChecked="{Binding LogExceptions}"
-                                                      Margin="3"
-                                                      ToolTip="{DynamicResource Logs_ExceptionsLog_Tooltip}">
-                                                <TextBlock Text="{DynamicResource Logs_EnableExceptions}" />
-                                            </CheckBox>
-                                        </StackPanel>
-                                        <!-- Your original commented-out TextBox is preserved unchanged -->
-                                        <!--
-                    <TextBox x:Name="TextBlock_TwitchBotLog" 
-                             DataContext="{Binding TwitchChat, Mode=OneWay, Source={StaticResource TwitchBot}}" 
-                             Text="{Binding StatusLog, Mode=OneWay}" 
-                             TextWrapping="Wrap" Width="Auto" 
-                             ScrollViewer.VerticalScrollBarVisibility="Auto" 
-                             VerticalScrollBarVisibility="Visible" 
-                             IsInactiveSelectionHighlightEnabled="True" 
-                             TextChanged="TextBox_TwitchBotLog_TextChanged" />
-                    -->
-                                    </DockPanel>
-                                </GroupBox>
-                            </TabItem>
-                        </TabControl>
-                    </TabItem>
                     <TabItem Header="{DynamicResource UserJoin_TabHeader}">
                         <DockPanel LastChildFill="True">
                             <DockPanel LastChildFill="True"
@@ -4980,7 +5036,6 @@
                                     <Button Padding="10,4"
                                             Margin="10"
                                             Content="{DynamicResource UserJoin_PopOutChat}"
-                                            Click="PopOutChatButton_Click"
                                             Height="26"
                                             Opacity="1"
                                             IsEnabled="False" />
@@ -5079,6 +5134,122 @@
                                 </TabItem>
                             </TabControl>
                         </DockPanel>
+                    </TabItem>
+                    <TabItem Header="{DynamicResource Logs_TabHeader}"
+                             Margin="0,0,0,0">
+                        <TabControl>
+                            <TabItem Header="{DynamicResource Logs_BotStatus_Tab}"
+                                     Name="TabItem_Logs_BotStatus">
+                                <ListView ItemsSource="{Binding}">
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="Platform"
+                                                            DisplayMemberBinding="{Binding Platform}"
+                                                            Width="80" />
+                                            <GridViewColumn Header="{DynamicResource Logs_Status_HeaderLive}">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Grid>
+                                                            <Label Visibility="{Binding NotLive.Visibility}"
+                                                                   BorderThickness="3"
+                                                                   HorizontalContentAlignment="Center"
+                                                                   FontWeight="ExtraBold"
+                                                                   Width="120"
+                                                                   BorderBrush="{DynamicResource BrightStop}">
+                                                                <TextBlock Foreground="{DynamicResource BrightStop}"
+                                                                           Text="{DynamicResource Status_StreamOffline}" />
+                                                            </Label>
+                                                            <Label Visibility="{Binding Live.Visibility}"
+                                                                   BorderThickness="3"
+                                                                   HorizontalContentAlignment="Center"
+                                                                   FontWeight="ExtraBold"
+                                                                   Width="120"
+                                                                   BorderBrush="{DynamicResource BrightGo}">
+                                                                <TextBlock Foreground="{DynamicResource BrightGo}"
+                                                                           Text="{DynamicResource Status_StreamOnline}" />
+                                                            </Label>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                            <GridViewColumn Header="{DynamicResource Logs_Status_HeaderViewers}"
+                                                            DisplayMemberBinding="{Binding Viewers.Value}" />
+                                            <GridViewColumn Header="{DynamicResource Logs_Status_HeaderFollowers}"
+                                                            DisplayMemberBinding="{Binding Followers.Value}" />
+                                            <GridViewColumn Header="{DynamicResource Logs_Status_HeaderCategory}"
+                                                            Width="150"
+                                                            DisplayMemberBinding="{Binding Category.Value}" />
+                                            <GridViewColumn Header="{DynamicResource Logs_Status_HeaderTitle}"
+                                                            Width="250"
+                                                            DisplayMemberBinding="{Binding Title.Value}" />
+                                            <GridViewColumn Header="{DynamicResource Logs_Status_HeaderTokenExpiration}"
+                                                            DisplayMemberBinding="{Binding TokenExpiration.Value}" />
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
+                            </TabItem>
+                            <TabItem Header="{DynamicResource Logs_Status_Tab}">
+                                <TabItem.Resources>
+                                    <DataTemplate x:Key="AppStatTemplate">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Width="200"
+                                                   Content="{Binding Name}" />
+                                            <Label Content="{Binding Value, Converter={StaticResource AppDataConverter}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                    <Style TargetType="{x:Type ListBoxItem}">
+                                        <Setter Property="ContentTemplate"
+                                                Value="{StaticResource AppStatTemplate}" />
+                                    </Style>
+                                </TabItem.Resources>
+                                <ListView DataContext="{DynamicResource AppStats}"
+                                          ItemsSource="{Binding Items}"
+                                          BorderBrush="{DynamicResource ForegroundText}"
+                                          BorderThickness="2,2,1,2"
+                                          Padding="5"
+                                          d:ItemsSource="{d:SampleData ItemCount=5}">
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="{StaticResource Logs_Stats_PropertyName}" />
+                                            <GridViewColumn Header="{StaticResource Logs_Stats_PropertyValue}" />
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
+                            </TabItem>
+                            <TabItem Header="{DynamicResource Logs_TwitchStatus_Tab}">
+                                <GroupBox Header="{DynamicResource Logs_BotStatusLog_Header}"
+                                          BorderBrush="Black"
+                                          Width="Auto">
+                                    <DockPanel>
+                                        <StackPanel Orientation="Horizontal"
+                                                    DockPanel.Dock="Top"
+                                                    DataContext="{Binding Source={x:Static s:Settings.Default}}">
+                                            <CheckBox IsChecked="{Binding LogBotStatus}"
+                                                      Margin="3"
+                                                      ToolTip="{DynamicResource Logs_BotStatusLog_Tooltip}">
+                                                <TextBlock Text="{DynamicResource Logs_EnableBotStatus}" />
+                                            </CheckBox>
+                                            <CheckBox IsChecked="{Binding LogExceptions}"
+                                                      Margin="3"
+                                                      ToolTip="{DynamicResource Logs_ExceptionsLog_Tooltip}">
+                                                <TextBlock Text="{DynamicResource Logs_EnableExceptions}" />
+                                            </CheckBox>
+                                        </StackPanel>
+                                        <!-- Your original commented-out TextBox is preserved unchanged -->
+                                        <!--
+                    <TextBox x:Name="TextBlock_TwitchBotLog" 
+                             DataContext="{Binding TwitchChat, Mode=OneWay, Source={StaticResource TwitchBot}}" 
+                             Text="{Binding StatusLog, Mode=OneWay}" 
+                             TextWrapping="Wrap" Width="Auto" 
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" 
+                             VerticalScrollBarVisibility="Visible" 
+                             IsInactiveSelectionHighlightEnabled="True" 
+                             TextChanged="TextBox_TwitchBotLog_TextChanged" />
+                    -->
+                                    </DockPanel>
+                                </GroupBox>
+                            </TabItem>
+                        </TabControl>
                     </TabItem>
                 </TabControl>
             </DockPanel>
