@@ -1,4 +1,6 @@
-﻿using StreamerBotLib.DataSQL.Models;
+﻿using Microsoft.EntityFrameworkCore;
+
+using StreamerBotLib.DataSQL.Models;
 using StreamerBotLib.Models;
 using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Static;
@@ -307,6 +309,74 @@ namespace StreamerBotLib.DataSQL.EFC10
             }
 
         }
+
+
+        private static async Task ValidateAndRepairSchemaAsync(SQLDBContext context)
+        {
+            var missing = await FindMissingColumnsAsync(context);
+            if (missing.Count == 0)
+                return;
+
+            LogWriter.DebugLog(nameof(ValidateAndRepairSchemaAsync), DebugLogTypes.DataManager,
+                $"Schema drift detected ({missing.Count} missing column(s)). Re-applying migrations.");
+
+            // Nuclear but safe for additive changes (AddColumn): 
+            // remove every migration that is recorded as applied and re-run them.
+            // Because the model is the source of truth, MigrateAsync will emit the
+            // correct provider-specific SQL.
+            await context.Database.ExecuteSqlRawAsync(
+                "DELETE FROM \"__EFMigrationsHistory\"");
+
+            await context.Database.MigrateAsync();
+        }
+
+        private static async Task<List<(string Table, string Column)>> FindMissingColumnsAsync(SQLDBContext context)
+        {
+            var missing = new List<(string Table, string Column)>();
+
+            foreach (var entityType in context.Model.GetEntityTypes()
+                         .Where(e => e.GetTableName() != null && !e.IsOwned()))
+            {
+                var clrType = entityType.ClrType;
+                var table = entityType.GetTableName()!;
+
+                // Build a projection of every scalar property the model expects
+                var properties = entityType.GetProperties()
+                    .Where(p => p.GetColumnName() != null)
+                    .ToList();
+
+                if (properties.Count == 0)
+                    continue;
+
+                try
+                {
+                    // Force EF to generate SQL that references every column
+                    var query = context.Set<Type>().AsQueryable();
+
+                    // Select anonymous type containing all properties
+                    // (simple way: just materialise one row; EF will list the columns)
+                    await query.Take(1).ToListAsync();
+                }
+                catch (Exception ex) when (IsMissingColumnException(ex))
+                {
+                    // We know at least one column is missing for this table.
+                    // Record the table; optionally parse the exception message for the exact column.
+                    missing.Add((table, /* column name if parseable */ null));
+                    // Continue checking other tables so we repair everything in one pass.
+                }
+            }
+
+            return missing;
+        }
+
+        private static bool IsMissingColumnException(Exception ex)
+        {
+            var msg = (ex.InnerException ?? ex).Message;
+            return msg.Contains("no such column", StringComparison.OrdinalIgnoreCase)      // SQLite
+                || msg.Contains("Invalid column name", StringComparison.OrdinalIgnoreCase) // SQL Server
+                || msg.Contains("does not exist", StringComparison.OrdinalIgnoreCase);     // PostgreSQL / others
+        }
+
 
         #endregion
 

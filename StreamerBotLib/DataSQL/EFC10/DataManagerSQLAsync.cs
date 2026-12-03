@@ -91,6 +91,8 @@ namespace StreamerBotLib.DataSQL.EFC10
                 }
             }
 
+            await ValidateAndRepairSchemaAsync(initialcontext);
+
             await initialcontext.SaveChangesAsync(true);
             initialcontext.Dispose();
 
