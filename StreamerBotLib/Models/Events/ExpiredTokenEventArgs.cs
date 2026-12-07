@@ -1,6 +1,6 @@
 ﻿namespace StreamerBotLib.Models.Events
 {
-    public class ExpiredTokenEventArgs(Action rePerformAction) : BotPlatformEventArgs
+    public class ExpiredTokenEventArgs(Action rePerformAction) : EventArgs
     {
         /// <summary>
         /// When a token expires during an action, this action can be set to re-attempt the action after the token is refreshed.

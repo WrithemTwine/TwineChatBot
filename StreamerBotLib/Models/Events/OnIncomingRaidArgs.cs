@@ -1,9 +1,6 @@
-﻿using StreamerBotLib.Models.Data;
-using StreamerBotLib.Models.Users;
-
-namespace StreamerBotLib.Models.Events
+﻿namespace StreamerBotLib.Models.Events
 {
-    public class OnIncomingRaidArgs : BotPlatformEventArgs
+    public class OnIncomingRaidArgs : EventArgs
     {
         public LiveUser LiveUser { get; set; }
         public DateTime RaidTime { get; set; }

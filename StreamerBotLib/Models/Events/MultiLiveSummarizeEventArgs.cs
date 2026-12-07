@@ -1,6 +1,4 @@
-﻿using StreamerBotLib.Models.Statistics;
-
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 
 namespace StreamerBotLib.Models.Events
 {

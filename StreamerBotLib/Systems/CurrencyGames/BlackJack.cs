@@ -1,6 +1,5 @@
-﻿using StreamerBotLib.Models.Enums;
-using StreamerBotLib.Models.StreamGames;
-using StreamerBotLib.Models.Users;
+﻿using StreamerBotLib.Models;
+using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Static;
 
 namespace StreamerBotLib.Systems.CurrencyGames

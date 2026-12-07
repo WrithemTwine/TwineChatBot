@@ -37,7 +37,6 @@
         TwitchCurrentUsers,
         TwitchChannelCheer,
         TwitchResumeStreamOnline,
-        TwitchFoundViewerCategory,
-        TwitchBotStatusChanged
+        TwitchFoundViewerCategory
     }
 }

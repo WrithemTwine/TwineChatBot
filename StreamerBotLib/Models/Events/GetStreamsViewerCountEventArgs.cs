@@ -1,6 +1,6 @@
 ﻿namespace StreamerBotLib.Models.Events
 {
-    public class GetStreamsEventArgs : BotPlatformEventArgs
+    public class GetStreamsEventArgs : EventArgs
     {
         public int ViewerCount { get; set; }
     }

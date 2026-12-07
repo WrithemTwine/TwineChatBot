@@ -1,4 +1,4 @@
-﻿using StreamerBotLib.Models.Users;
+﻿using StreamerBotLib.Models;
 
 namespace StreamerBotLib.DataSQL.EFC10
 {

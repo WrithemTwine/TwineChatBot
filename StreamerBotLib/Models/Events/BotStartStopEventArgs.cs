@@ -1,9 +1,11 @@
-﻿namespace StreamerBotLib.Models.Events
+﻿using StreamerBotLib.Models.Enums;
+
+namespace StreamerBotLib.Models.Events
 {
-    public class BotStartStopEventArgs : BotPlatformEventArgs
+    public class BotStartStopEventArgs : EventArgs
     {
+        public Bots BotName { get; set; }
         public bool Started { get; set; }
         public bool Stopped { get; set; }
-        public bool Error { get; set; } = false;
     }
 }

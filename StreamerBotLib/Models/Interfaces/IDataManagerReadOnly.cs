@@ -1,7 +1,4 @@
-﻿using StreamerBotLib.Models.Data;
-using StreamerBotLib.Models.Enums;
-using StreamerBotLib.Models.MachineLearning;
-using StreamerBotLib.Models.Users;
+﻿using StreamerBotLib.Models.Enums;
 
 namespace StreamerBotLib.Models.Interfaces
 {

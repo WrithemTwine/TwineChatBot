@@ -1,6 +1,6 @@
 ﻿namespace StreamerBotLib.Models.Events
 {
-    public class OnStreamRaidResponseEventArgs : BotPlatformEventArgs
+    public class OnStreamRaidResponseEventArgs : EventArgs
     {
         public string ToChannel { get; set; }
         public DateTime CreatedAt { get; set; }

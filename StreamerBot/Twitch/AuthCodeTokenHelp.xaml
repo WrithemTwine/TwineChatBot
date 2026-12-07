@@ -20,8 +20,7 @@
 
         <FlowDocumentScrollViewer VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled"
-                                  Width="Auto"
-                                  Foreground="{StaticResource ForegroundText}">
+                                  Width="Auto">
             <FlowDocument>
                 <Paragraph>
                     <Run Text="{DynamicResource Help_Twitch_AuthCode_Intro}"/>

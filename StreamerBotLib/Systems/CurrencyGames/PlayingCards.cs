@@ -1,4 +1,4 @@
-﻿using StreamerBotLib.Models.StreamGames;
+﻿using StreamerBotLib.Models;
 
 namespace StreamerBotLib.Systems.CurrencyGames
 {

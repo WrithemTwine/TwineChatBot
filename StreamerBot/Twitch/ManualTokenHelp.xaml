@@ -18,8 +18,7 @@
 
         <FlowDocumentScrollViewer Margin="10" 
                                   VerticalScrollBarVisibility="Auto"
-                                  ScrollViewer.CanContentScroll="True"
-                                  Foreground="{StaticResource ForegroundText}">
+                                  ScrollViewer.CanContentScroll="True">
             <FlowDocument FontSize="12" PagePadding="5">
                 <Section>
                     <Paragraph>

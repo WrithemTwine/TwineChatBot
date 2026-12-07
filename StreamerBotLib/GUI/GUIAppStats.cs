@@ -1,29 +1,14 @@
-﻿using StreamerBotLib.Culture;
-using StreamerBotLib.Models.Statistics;
+﻿using StreamerBotLib.Models;
 
 namespace StreamerBotLib.GUI
 {
     public class GUIAppStats
     {
-        public AppStat Threads { get; } = new() { Name = Msgs.appstatThread };
-        public AppStat ClosedThreads { get; } = new() { Name = Msgs.appstatClosedThreads };
-        public AppStat Uptime { get; } = new() { Name = Msgs.appstatUptime };
 
-        /// <summary>Bind the ListView to this — add new stats here once.</summary>
-        public List<AppStat> Items { get; }
+        public AppStat<string> Header { get; private set; } = new() { Name = "Property Name", Value = "Value" };
+        public AppStat<int> Threads { get; private set; } = new() { Name = "Thread Count", Value = 0 };
+        public AppStat<int> ClosedThreads { get; private set; } = new() { Name = "Closed Threads", Value = 0 };
+        public AppStat<TimeSpan> Uptime { get; private set; } = new() { Name = "Bot Uptime", Value = new(0) };
 
-        public GUIAppStats()
-        {
-            Threads.UpdateValue(0);
-            ClosedThreads.UpdateValue(0);
-            Uptime.UpdateValue(TimeSpan.Zero);
-
-            Items =
-            [
-                Threads,
-                ClosedThreads,
-                Uptime
-            ];
-        }
     }
 }

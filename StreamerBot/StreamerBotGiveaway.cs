@@ -20,7 +20,7 @@ namespace StreamerBot
 
         private void GuiTwitchBot_GiveawayEvents(object sender, BotStartStopEventArgs e)
         {
-            if (e.Bots == Bots.TwitchBotSendChatClient)
+            if (e.BotName == Bots.TwitchBotSendChatClient)
             {
                 RefreshUpdateOverlayTypeChannelPoints();
             }

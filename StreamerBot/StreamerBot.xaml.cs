@@ -1,25 +1,55 @@
-﻿using StreamerBotLib.BotIOController;
+﻿using StreamerBotLib.BotClients;
+using StreamerBotLib.BotIOController;
 using StreamerBotLib.GUI;
-using StreamerBotLib.GUI.Windows;
+using StreamerBotLib.Models;
 using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Models.Events;
 using StreamerBotLib.Properties;
 using StreamerBotLib.Static;
 using StreamerBotLib.Systems;
+using StreamerBotLib.Systems.Overlay.Enums;
 
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace StreamerBot
 {
+    // TODO: look at using "localhost" for the clip's referback URL to grab a clip to send to overlay-reconnect into Overlay
     // TODO: review expired token handling for null calls
+
 
     /// <summary>
     /// Interaction logic for OverlayWindow.xaml
     /// </summary>
-    public partial class StreamerBotWindow : Window
+    public partial class StreamerBotWindow : Window, INotifyPropertyChanged
     {
+        internal static GUIOverlayTypeAlerts GUIOverlayTypeAlerts { get; set; }
+
+        internal static BotController Controller { get; private set; }
+
+        private readonly GUITwitchBots guiTwitchBot;
+        private readonly GUIAppStats guiAppStats;
+        private readonly GUIAppServices guiAppServices;
+        private readonly DateTime StartBotDate;
+        private DateTime TwitchFollowRefresh;
+
+        private DateTime ChannelPtRetrievalDate = DateTime.MinValue;
+        private readonly TimeSpan ChannelPtRefresh = new(0, 15, 0);
+
+        private int TwitchFollowerCurrRefreshHrs = 0;
+        private readonly TimeSpan CheckRefreshDate = new(7, 0, 0, 0);
+
+        /// <summary>
+        /// A collection of options and RadioButton pairs for each bot, to start and stop.
+        /// </summary>
+        private List<Tuple<bool, Platform, RadioButton>> BotOps { get; }
+
         public StreamerBotWindow()
         {
             OptionFlags.ActiveToken = true;
@@ -28,27 +58,35 @@ namespace StreamerBot
 
             LogWriter.WriteLog(StartBotDate, $"Now starting active bot session status log. Bot version {App.Version}.");
 
-            WatchProcessOps = true;
-
-            OptionFlags.CheckSettings();
+            CheckSettings();
             SetDatabaseChoice();
+
+            WatchProcessOps = true;
 
             Controller = new BotController(DataManage_OnLoadCompleted);
             GUIOverlayTypeAlerts = ActionSystem.GUIOverlayTypeAlerts;
-    
+
             InitializeComponent();
 
+            BotOps =
+            [
+                new(Settings.Default.TwitchBotEventSubAutoStart, Platform.Twitch, Radio_Twitch_EventSubBotStart),
+                new(Settings.Default.TwitchStreamEventSubAutoStart, Platform.Twitch, Radio_Twitch_EventSubStreamerStart),
+                new(Settings.Default.TwitchLiveStreamSvcAutoStart, Platform.Twitch, Radio_Twitch_LiveBotStart),
+                new(Settings.Default.TwitchClipAutoStart, Platform.Twitch, Radio_Twitch_ClipBotStart),
+                new(Settings.Default.MediaOverlayAutoStart, Platform.Service, Radio_Services_OverlayBotStart)
+            ];
 
             SetTheme(); // adjust the theme, if user selected a different theme.
 
+            guiTwitchBot = Resources["TwitchBot"] as GUITwitchBots;
             guiAppStats = Resources["AppStats"] as GUIAppStats;
+            guiAppServices = Resources["AppServices"] as GUIAppServices;
             GUIDataManagerViews = TryFindResource("DataViews") as GUIDataManagerViews;
 
             DataManagerViewLoaded();
 
-            BotStatusData = [];
-            TabItem_Logs_BotStatus.DataContext = BotStatusData;
-
+            ComboBox_TwitchFollower_RefreshHrs.ItemsSource = new List<int>() { 1, 2, 4, 8, 12, 16, 24, 36, 48, 60, 72 };
             SetTwitchFollowerRefreshTime();
 
             ThreadManager.CreateThreadStart(".ctor_StreamerBotWindow", ProcessWatcher);
@@ -57,112 +95,142 @@ namespace StreamerBot
             StatusBar_Label_Version.Content = $"Version: {App.Version}";
 
             ConstructEvents();
-            ComboBox_TwitchFollower_RefreshHrs.ItemsSource = new List<int>() { 1, 2, 4, 8, 12, 16, 24, 36, 48, 60, 72 };
+
+            PopupWindows = new(BotController.DataBot);
         }
 
-        #region Initializers
+        #region Bot_Ops
+        private void Button_SystemEvents_Click(object sender, RoutedEventArgs e)
+        {
+            Controller.SetSystemEventsEnabled(((Button)sender).Name.Contains("Enabled"));
+        }
+
+        private void Button_BuiltInCommands_Click(object sender, RoutedEventArgs e)
+        {
+            Controller.SetBuiltInCommandsEnabled(((Button)sender).Name.Contains("Enabled"));
+        }
+
+        private void Button_UserDefinedCommands_Click(object sender, RoutedEventArgs e)
+        {
+            Controller.SetUserDefinedCommandsEnabled(((Button)sender).Name.Contains("Enabled"));
+        }
+
+        private void Button_DiscordWebhooks_Click(object sender, RoutedEventArgs e)
+        {
+            Controller.SetDiscordWebhooksEnabled(((Button)sender).Name.Contains("Enabled"));
+        }
+
+        private void ShoutUsers_Click(object sender, RoutedEventArgs e)
+        {
+            Controller.HandleChatCommandReceived(
+                new(commandText: $"{DefaultCommand.soactive}",
+                     commandArguments: [""],
+                     userType: ViewerTypes.Broadcaster,
+                     isBroadcaster: true,
+                     displayName: OptionFlags.TwitchChannelName,
+                     channel: OptionFlags.TwitchChannelName,
+                     message: $"{DefaultCommand.soactive}"));
+        }
+
+        #region Refresh data from bot
 
         /// <summary>
-        /// detect if user has setup a database, show them the database configuration; otherwise skip the configuration
+        /// The GUI provides buttons to click and refresh data to the interface. Still must handle response events from the bot.
         /// </summary>
-        private void SetDatabaseChoice()
+        /// <param name="targetclick">The button to disable while the operation begins./param>
+        /// <param name="invokeMethod">The bot method to invoke for the refresh operation.</param>
+        private void UpdateData(Button targetclick, Action<string> invokeMethod)
         {
-            if (!
-#if DEBUG || DEBUG_VIEWXAML || RELEASE_SQLITE || UPDATE_NUGET_ONLY
-            OptionFlags.EFCDatabaseProviderSqlite
-#elif RELEASE_POSTGRE
-            OptionFlags.EFCDatabaseProviderPostgreSQL
-#elif RELEASE_SQLSERVER
-            OptionFlags.EFCDatabaseProviderSqlServer
-#elif RELEASE_KNET
-            OptionFlags.EFCDatabaseProviderKNet
-#elif RELEASE_COSMOS
-            OptionFlags.EFCDatabaseProviderCosmos
-#elif RELEASE_MYSQL || RELEASE_POMELOMYSQL
-            OptionFlags.EFCDatabaseProviderMySql
-#endif
-            )
+            if (!OptionFlags.CheckSettingIsDefault(nameof(OptionFlags.TwitchChannelName))) // prevent operation if default value
             {
-                ChooseDatabase chooseDatabase = new();
-                chooseDatabase.ExitApp += ChooseDatabase_ExitApp;
-                chooseDatabase.ShowDialog();
+                targetclick.IsEnabled = false;
+
+                ThreadManager.CreateThreadStart("UpdateData", () =>
+                {
+                    try
+                    {
+                        invokeMethod.Invoke(OptionFlags.TwitchChannelName);
+                    }
+                    catch (Exception ex)
+                    {
+                        LogWriter.LogException(ex, "UpdateData");
+                    }
+                });
             }
         }
-
-        /// <summary>
-        /// Called from constructor, sets events 
-        /// </summary>
-        private void ConstructEvents()
+        private void GuiTwitchBot_OnLiveStreamStarted(object sender, EventArgs e)
         {
-            ThreadManager.OnThreadCountUpdate += ThreadManager_OnThreadCountUpdate;
+            LogWriter.DebugLog("GuiTwitchBot_OnLiveStreamStarted", DebugLogTypes.GUIEvents, "Received an livestream started event.");
 
-            Controller.OnStreamOnline += BotController_OnLiveStreamStarted;
-            Controller.OnStreamOffline += BotController_OnLiveStreamStopped;
-            Controller.OnStreamCategoryChanged += BotEvents_GetChannelGameName;
-            Controller.InternalBrowserOpen += Controller_InternalBrowserOpen;
-        //    Controller.InvalidAuthorizationToken += Controller_InvalidAuthorizationToken;
+            SetLiveStreamActive(true);
+        }
+        private void GuiTwitchBot_OnLiveStreamStopped(object sender, EventArgs e)
+        {
+            LogWriter.DebugLog("GuiTwitchBot_OnLiveStreamStopped", DebugLogTypes.GUIEvents, "Received livestream stopped. Notify GUI to update appearance for offline.");
 
-            NotifyExpiredCredentials += BotWindow_NotifyExpiredCredentials;
-            VerifyNewVersion += StreamerBotWindow_VerifyNewVersion;
+            SetLiveStreamActive(false);
+        }
+        private void Button_RefreshCategory_Click(object sender, RoutedEventArgs e)
+        {
+            LogWriter.DebugLog("Button_RefreshCategory_Click", DebugLogTypes.GUIEvents, "User pushed the category button.");
 
-            RegisterChannelPoints();
+            BeginUpdateCategory();
+        }
+
+        private void BeginUpdateCategory()
+        {
+            LogWriter.DebugLog("BeginUpdateCategory", DebugLogTypes.GUIBotComs, "Received request to begin updating the channel category.");
+
+            Dispatcher.BeginInvoke(new RefreshBotOp(UpdateData), Button_RefreshCategory, new Action<string>((s) => BotController.GetUserCategory()));
+        }
+
+        private void BotEvents_GetChannelGameName(object sender, FindChannelCategoryEventArgs e)
+        {
+            LogWriter.DebugLog("BotEvents_GetChannelGameName", DebugLogTypes.GUIEvents, "Received update to the channel game category.");
+
+            Dispatcher.Invoke(() =>
+            {
+                TextBlock_CurrentCategory.Content = e.GameName;
+                Button_RefreshCategory.IsEnabled = true;
+            });
         }
 
         #endregion
 
 
-        #region GUI support methods
-        #region Window Open and Close
-        private bool DataManagerLoaded = false;
-        private bool WindowLoaded = false;
+        #endregion
 
-        private void Window_Loaded(object sender, RoutedEventArgs e)
+        #region PopOut Chat Window
+        private void PopOutChatButton_Click(object sender, RoutedEventArgs e)
         {
-            WindowLoaded = true;
-            LogWriter.DebugLog("Window_Loaded", DebugLogTypes.GUIEvents, "Begin Window Loaded events.");
+            //    CP.Show();
+            //    CP.Height = 500;
+            //    CP.Width = 300;
+        }
 
-            if (DataManagerLoaded)
+        private void Slider_PopOut_Opacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            NotifyPropertyChanged("Opacity");
+        }
+
+        private readonly bool IsAppClosing = true;
+        private void CP_Closing(object sender, CancelEventArgs e)
+        {
+            if (!IsAppClosing) // flag to really close the window
             {
-                FinalizeLoading();
-                LogWriter.DebugLog("Window_Loaded", DebugLogTypes.GUIEvents, "Started Window Loaded events.");
+                e.Cancel = true;
+                //CP.Hide();
             }
         }
 
-        private void DataManage_OnLoadCompleted(object sender, EventArgs e)
+        #endregion
+
+        #region Helpers
+
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void NotifyPropertyChanged(string propname)
         {
-            DataManagerLoaded = true;
-
-            if (WindowLoaded)
-            {
-                FinalizeLoading();
-            }
-            else
-            {
-                while (!WindowLoaded)
-                {
-                    Thread.Sleep(100);
-                }
-                FinalizeLoading();
-            }
-        }
-
-        private void FinalizeLoading()
-        {
-            ThreadManager.CreateThreadStart("Window_Loaded", () =>
-            {
-                _ = Dispatcher.BeginInvoke(() =>
-                {
-
-                    ToggleButton_ChooseTwitchAuth_Click(this, null);
-
-                    CheckMessageBoxes();
-                    CheckBox_ManageData_Click(this, new());
-                    CheckBox_TabifySettings_Clicked(this, new());
-                    CheckDebug(this, new());
-                    //SetVisibility(this, new());
-                    InitializeBotBridge();
-                });
-            });
+            PropertyChanged?.Invoke(this, new(propname));
         }
 
         /// <summary>
@@ -178,80 +246,244 @@ namespace StreamerBot
             }
         }
 
+        private void TB_BotActivityLog_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            (sender as TextBox).ScrollToEnd();
+        }
+
+        private void Settings_LostFocus(object sender, RoutedEventArgs e)
+        {
+            LogWriter.DebugLog("Settings_LostFocus", DebugLogTypes.GUIEvents, "Settings lost focus, check Twitch button enable status.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
         /// <summary>
-        /// When the user clicks the close button to the window.
+        /// Manage GUI element visibility based on user selection. The intent is to add friendly protection
+        /// to prevent accidentally clicking buttons and deleting, often unrecoverable, data-or the latest backup at the least.
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void OnWindowClosing(object sender, CancelEventArgs e)
+        private void SetVisibility(object sender, RoutedEventArgs e)
         {
-            LogWriter.DebugLog("OnWindowClosing", DebugLogTypes.GUIEvents, "Closing the application. Setting flags to end threaded procedures.");
-
-            WatchProcessOps = false;
-            OptionFlags.IsStreamOnline = false;
-            OptionFlags.ActiveToken = false;
-
-#if DEBUG
-            if (TestingWindow != null && TestingWindow.ShowActivated)
+            if (Button_ClearCurrencyAccrlValues != null
+                && Button_ClearCurrencyAccrlValues != null
+                && Button_ClearWatchTime != null
+                && GroupBox_ManageDataOptions != null)
             {
-                TestingWindow?.Close();
+                Button_ClearCurrencyAccrlValues.IsEnabled = OptionFlags.ManageClearButtonEnabled;
+                Button_ClearNonFollowers.IsEnabled = OptionFlags.ManageClearButtonEnabled;
+                Button_ClearWatchTime.IsEnabled = OptionFlags.ManageClearButtonEnabled;
+                GroupBox_ManageDataOptions.Visibility = OptionFlags.EnableManageDataOptions ? Visibility.Visible : Visibility.Collapsed;
             }
-#endif
-
-            LogWriter.DebugLog("OnWindowClosing", DebugLogTypes.GUIEvents, "Sending an exit to the bot controller.");
-            Controller.ExitBots();
-            GUIDataGridUpdates?.Join();
-
-            LogWriter.DebugLog("OnWindowClosing", DebugLogTypes.BotController, "Closing/Exiting all of the output logs, including me!");
-            LogWriter.DebugLog("OnWindowClosing", DebugLogTypes.GUIEvents, "Exiting the log writers. No more logging available.");
-            LogWriter.ExitCloseLogs();
         }
 
-        #endregion
-
-        private void ChooseDatabase_ExitApp(object sender, EventArgs e)
+        private void CheckBox_ManageData_Click(object sender, RoutedEventArgs e)
         {
-            Dispatcher.Invoke(() =>
+            // to enable Followers, the Manage Users and Manage Categories (Stream Data) must be enabled first
+
+            if (CheckBox_ManageUsers.IsChecked == true && CheckBox_ManageStreamStat.IsChecked == true)
             {
-                Close();
-            });
+                CheckBox_ManageFollowers.IsEnabled = true;
+            }
+            else if (CheckBox_ManageStreamStat.IsChecked == false)
+            {
+                CheckBox_ManageFollowers.IsEnabled = false;
+                CheckBox_ManageFollowers.IsChecked = false; // requires the Manage Users to be enabled
+            }
+
+            if (CheckBox_ManageFollowers.IsChecked == true)
+            {
+                CheckBox_ManageUsers.IsEnabled = false;
+                CheckBox_ManageStreamStat.IsEnabled = false;
+            }
+            else
+            {
+                CheckBox_ManageUsers.IsEnabled = true;
+                CheckBox_ManageStreamStat.IsEnabled = true;
+            }
+
+            //if (CheckBox_ManageFollowers.IsChecked == true)
+            //{
+            //    CheckBox_ManageUsers.IsEnabled = false;
+            //    if (Settings.Default.TwitchStreamEventSubAutoStart && Radio_Twitch_StreamerEventSubStart.IsChecked == true)
+            //    {
+            //        Dispatcher.BeginInvoke(new BotOperation(() =>
+            //        {
+            //            (Radio_Twitch_StreamerEventSubStart.DataContext as IOModule).StartBot();
+            //        }), null);
+            //    }
+            //}
+            //else
+            //{
+            //    CheckBox_ManageUsers.IsEnabled = true;
+            //    if (Radio_Twitch_StreamerEventSubStart.IsChecked == true)
+            //    {
+            //        Dispatcher.BeginInvoke(new BotOperation(() =>
+            //        {
+            //            (Radio_Twitch_StreamerEventSubStart.DataContext as IOModule).StopBot();
+            //        }), null);
+            //    }
+            //}
+
+            Controller.ManageDatabase();
         }
 
-
-        #endregion
-
-        #region Bot support methods
-        private void BotEvents_GetChannelGameName(object sender, FindChannelCategoryEventArgs e)
+        private async void PreviewMouseLeftButton_SelectAll(object sender, MouseButtonEventArgs e)
         {
-            LogWriter.DebugLog("BotEvents_GetChannelGameName", DebugLogTypes.GUIEvents, "Received update to the channel game category.");
-
-            Dispatcher.Invoke(() =>
-            {
-                TextBlock_CurrentCategory.Content = e.GameName;
-                Button_RefreshCategory.IsEnabled = true;
-            });
+            await Application.Current.Dispatcher.InvokeAsync((sender as TextBox).SelectAll);
         }
 
+        /// <summary>
+        /// Disable or Enable UIElements to prevent user changes while bot is active.
+        /// Same method takes the opposite value for the start then stop then start, i.e. toggling start/stop bot operations.
+        /// </summary>
+        private void ToggleInputEnabled(bool setvalue = true)
+        {
+            TB_Twitch_AccessToken.IsEnabled = setvalue;
+            TB_Twitch_BotUser.IsEnabled = setvalue;
+            TB_Twitch_Channel.IsEnabled = setvalue;
+
+            TB_Twitch_ClientID.IsEnabled = setvalue;
+            Btn_Twitch_RefreshDate.IsEnabled = setvalue;
+            //Slider_TimeFollowerPollSeconds.IsEnabled = setvalue;
+            Slider_TimeGoLivePollSeconds.IsEnabled = setvalue;
+            Slider_TimeClipPollSeconds.IsEnabled = setvalue;
+
+            //TODO: add more textboxes to block when the bots are enabled - to prevent changes
+            //ToggleButton_TwitchToken.IsEnabled = setvalue;
+        }
+
+        private void TabItem_GotFocus(object sender, RoutedEventArgs e)
+        {
+            //TextBlock_TwitchBotLog.ScrollToEnd();
+        }
+
+        private void CheckBox_TwitchAdsNotify_Checked(object sender, RoutedEventArgs e)
+        {
+            Controller.StartTwitchAdNotifications();
+        }
+
+        private void CheckBox_Checked_PanelVisibility(object sender, RoutedEventArgs e)
+        {
+            ToggleButton TBSource = null;
+            StackPanel SPSource = null;
+            GroupBox GBSource = null;
+            if (sender.GetType() == typeof(CheckBox) || sender.GetType() == typeof(RadioButton))
+            {
+                TBSource = (ToggleButton)sender;
+            }
+            else if (sender.GetType() == typeof(StackPanel))
+            {
+                SPSource = (StackPanel)sender;
+            }
+            else if (sender.GetType() == typeof(GroupBox))
+            {
+                GBSource = (GroupBox)sender;
+            }
+
+            static void SetVisibility(ToggleButton box, UIElement panel)
+            {
+                if (panel != null)
+                {
+                    panel.Visibility = (box.IsChecked == true) switch
+                    {
+                        true => Visibility.Visible,
+                        false => Visibility.Collapsed
+                    };
+                }
+            }
+
+            // be sure this list is in XAML object order
+            if (TBSource?.Name == CheckBox_RepeatCommands_Enable?.Name || SPSource?.Name == StackPanel_RepeatCommands_RepeatOptions?.Name)
+            {
+                SetVisibility(CheckBox_RepeatCommands_Enable, StackPanel_RepeatCommands_RepeatOptions);
+                if (GroupBox_Options_RepeatCommands != null)
+                {
+                    GroupBox_Options_RepeatCommands.Width = CheckBox_RepeatCommands_Enable.IsChecked == true ? 460 : 230;
+                }
+                Controller.ActivateRepeatTimers();
+            }
+            else if (TBSource?.Name == RadioButton_RepeatTimer_NoAdjustment.Name || TBSource?.Name == RadioButton_RepeatTimer_SlowDownOption.Name || TBSource?.Name == RadioButton_RepeatTimer_ThresholdOption.Name || GBSource?.Name == GroupBox_RepeatTimer_ThresholdOptions.Name)
+            {
+                if (RadioButton_RepeatTimer_NoAdjustment != null && RadioButton_RepeatTimer_SlowDownOption != null && GroupBox_RepeatTimer_ThresholdOptions != null)
+                {
+                    SetVisibility(RadioButton_RepeatTimer_SlowDownOption.IsChecked == true ? RadioButton_RepeatTimer_SlowDownOption : RadioButton_RepeatTimer_ThresholdOption, GroupBox_RepeatTimer_ThresholdOptions);
+                }
+            }
+            else if (TBSource?.Name == CheckBox_MediaOverlay_Enable.Name || SPSource?.Name == StackPanel_MediaOverlay_MediaOptions.Name)
+            {
+                SetVisibility(CheckBox_MediaOverlay_Enable, StackPanel_MediaOverlay_MediaOptions);
+
+                TabItem_Overlays?.Visibility = CheckBox_MediaOverlay_Enable.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            }
+            else if (TBSource?.Name == Options_MediaOverlay_CheckBox_UseMultipleEvents.Name || SPSource?.Name == Options_MediaOverlay_StackPanel_MultiEventOptions.Name)
+            {
+                SetVisibility(Options_MediaOverlay_CheckBox_UseMultipleEvents, Options_MediaOverlay_StackPanel_MultiEventOptions);
+            }
+            else if (TBSource?.Name == Options_CheckBox_UseSchedule.Name)
+            {
+                SetVisibility(Options_CheckBox_UseSchedule, TabItem_Schedule);
+
+                TabItem_Schedule?.Visibility = Options_CheckBox_UseSchedule.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            }
+            else if (TBSource?.Name == CheckBox_ModFollower_BanEnable.Name || SPSource?.Name == StackPanel_ModerateFollowers_Count.Name)
+            {
+                SetVisibility(CheckBox_ModFollower_BanEnable, StackPanel_ModerateFollowers_Count);
+            }
+            else if (TBSource?.Name == CheckBox_TwitchFollower_LimitMsgs.Name || SPSource?.Name == StackPanel_TwitchFollower_LimitMsgs_Count.Name)
+            {
+                SetVisibility(CheckBox_TwitchFollower_LimitMsgs, StackPanel_TwitchFollower_LimitMsgs_Count);
+            }
+            else if (TBSource?.Name == CheckBox_TwitchFollower_AutoRefresh.Name || SPSource?.Name == StackPanel_TwitchFollows_RefreshHrs.Name)
+            {
+                SetVisibility(CheckBox_TwitchFollower_AutoRefresh, StackPanel_TwitchFollows_RefreshHrs);
+            }
+        }
+
+        private void CheckBox_RepeatWhenLive_UnChecked(object sender, RoutedEventArgs e)
+        {
+            // setup the repeat timer; setting is unchecked so the repeat timer should be started for the user
+            Controller.ActivateRepeatTimers();
+        }
+
+        private void TextBox_Follower_LostFocus(object sender, RoutedEventArgs e)
+        {
+            TextBox src = (TextBox)sender;
+
+            if (int.TryParse(src.Text, out int result))
+            {
+                if (result is < 1 or > 100)
+                {
+                    src.Text = (result < 1 ? 1 : result > 100 ? 100 : result).ToString();
+                }
+            }
+        }
+
+        private void TextBlock_MouseEnter_Visible(object sender, MouseEventArgs e)
+        {
+            TextBlock_AppDataDir.Visibility = Visibility.Visible;
+        }
+
+        private void TextBlock_MouseEnter_Hidden(object sender, MouseEventArgs e)
+        {
+            TextBlock_AppDataDir.Visibility = Visibility.Hidden;
+        }
+
+        private void Button_ResetStreamCount_Click(object sender, RoutedEventArgs e)
+        {
+            Controller.ResetCategoryStreamCount();
+        }
 
         #region LiveStatus Online Indicator
-        private void BotController_OnLiveStreamStarted(object sender, EventArgs e)
-        {
-            LogWriter.DebugLog("BotController_OnLiveStreamStarted", DebugLogTypes.GUIEvents, "Received an livestream started event.");
 
-            SetLiveStreamActive(true);
-        }
-        private void BotController_OnLiveStreamStopped(object sender, EventArgs e)
-        {
-            LogWriter.DebugLog("BotController_OnLiveStreamStopped", DebugLogTypes.GUIEvents, "Received livestream stopped. Notify GUI to update appearance for offline.");
-
-            SetLiveStreamActive(false);
-        }
-        private void SetLiveStreamActive(bool online = true)
+        private void SetLiveStreamActive(bool Online = true)
         {
             Dispatcher.Invoke(
                 () =>
                 {
-                    if (online)
+                    if (Online)
                     {
                         Label_StreamStatusOff.Visibility = Visibility.Collapsed;
                         Label_StreamStatusOn.Visibility = Visibility.Visible;
@@ -266,14 +498,166 @@ namespace StreamerBot
 
         #endregion
 
-        private void BeginUpdateCategory()
-        {
-            LogWriter.DebugLog("BeginUpdateCategory", DebugLogTypes.GUIBotComs, "Received request to begin updating the channel category.");
-
-            Dispatcher.BeginInvoke(new RefreshBotOp(UpdateData), Button_RefreshCategory, new Action<string>((s) => BotController.GetUserCategory()));
-        }
-
+        #region Moderate Followers
 
         #endregion
+
+        #endregion
+
+        #region Data side
+
+        private void BeginUpdateOverlayTypes()
+        { // needs to start only when the Twitch-Helix is ready to accept an API call
+            ThreadManager.CreateThreadStart("BeginUpdateOverlayTypes", () =>
+            {
+                GUIOverlayTypeAlerts.AddData(OverlayTypes.Giveaway, [OverlayTypes.Giveaway.ToString()]);
+                GUIOverlayTypeAlerts.AddData(OverlayTypes.ChannelEvents, Enum.GetNames<ChannelEventActions>());
+
+                BotController.DataBot.GetCommandList(false, (data) =>
+                {
+                    GUIOverlayTypeAlerts.AddData(OverlayTypes.Commands, data);
+                });
+                RefreshUpdateOverlayTypeChannelPoints();
+            });
+        }
+
+        private void RefreshUpdateOverlayTypeChannelPoints()
+        {
+            ThreadManager.CreateThreadStart("RefreshUpdateOverlayTypeChannelPoints", () =>
+            {
+                GUITwitchBots.GetChannelPoints(OptionFlags.TwitchChannelName);
+            });
+        }
+
+        private void TwitchBotUserSvc_GetChannelPoints(object sender, OnGetChannelPointsEventArgs e)
+        {
+            GUIOverlayTypeAlerts.AddData(OverlayTypes.ChannelPoints,
+                e.ChannelPointNames);
+
+            ThreadManager.AddTaskToGUIDispatcher(() =>
+            {
+                UpdateGiveawayList(e.ChannelPointNames);
+
+                OverlayService_Bulk_ComboBoxType.ItemsSource = GUIOverlayTypeAlerts.TypeNames;
+            });
+        }
+
+        private void RadioButton_StartBot_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if ((sender as RadioButton).IsEnabled)
+            {
+                (sender as RadioButton).IsEnabled = false;
+                DispatchStartBotAsync((sender as RadioButton).DataContext as IOModule);
+            }
+        }
+
+        private void RadioButton_StopBot_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if ((sender as RadioButton).IsEnabled)
+            {
+                DispatchStopBot((sender as RadioButton).DataContext as IOModule);
+            }
+        }
+
+        private void TextBox_TwitchBotLog_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            (sender as TextBox).ScrollToEnd();
+        }
+
+        /// <summary>
+        /// Every time a text box changes, relative to access credentials, call the TwitchCheckFocusAsync method, which checks the data entry for whether buttons can be enabled so the user can click them
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void TextBox_SourceUpdated(object sender, DataTransferEventArgs e)
+        {
+            LogWriter.DebugLog("TextBox_SourceUpdated", DebugLogTypes.GUIEvents, "Text box source updated, check Twitch button enable status.");
+
+            if (sender == TB_Twitch_AccessToken)
+            {
+                if (!string.IsNullOrEmpty(TB_Twitch_AccessToken.Text))
+                {
+                    OptionFlags.TwitchBotApproveScopes = OptionFlags.TwitchStreamerUseToken ?
+                        OptionFlags.CredentialsTwitchScopesDiffOauthBot : OptionFlags.CredentialsTwitchScopesOauthSame;
+                }
+            }
+            else if (sender == TB_TwitchStreamerAccessToken)
+            {
+                if (!string.IsNullOrEmpty(TB_TwitchStreamerAccessToken.Text))
+                {
+                    OptionFlags.TwitchStreamerScopesApproveScopes = OptionFlags.CredentialsTwitchScopesDiffOauthChannel;
+                }
+            }
+
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        private void JoinCollectionCheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            UserJoin curr = (sender as CheckBox).DataContext as UserJoin;
+
+            //guiDataManagerViews.JoinCollection.Remove(curr);
+
+            ((ObservableCollection<UserJoin>)LV_JoinList.ItemsSource).Remove(curr);
+        }
+
+        private void BotChat_SendButton_Click(object sender, RoutedEventArgs e)
+        {
+            GUITwitchBots.Send(TextBox_BotChat.Text);
+            TextBox_BotChat.Text = "";
+        }
+
+        private const int TwitchTokenRefreshDays = 53;
+
+        private void RefreshButton_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_RefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            TextBlock_ExpiredCredentialsMsg.Visibility = Visibility.Collapsed;
+            LogWriter.DebugLog("RefreshButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        private void RefreshButtonNoScopes_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_RefreshDate_NoScopes.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            TextBlock_ExpiredCredentialsMsg.Visibility = Visibility.Collapsed;
+            LogWriter.DebugLog("RefreshButtonNoScopes_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        private void RefreshStreamButton_Click(object sender, RoutedEventArgs e)
+        {
+            Label_Twitch_StreamerRefreshDate.Content = DateTime.Now.ToLocalTime().AddDays(TwitchTokenRefreshDays);
+            TextBlock_ExpiredStreamerCredentialsMsg.Visibility = Visibility.Collapsed;
+            LogWriter.DebugLog("RefreshStreamButton_Click", DebugLogTypes.GUIEvents, "User clicked the refresh button, update the label and hide the expired message.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
+
+        #endregion
+
+        private void TextBox_TwitchChannelBotNames_TargetUpdated(object sender, DataTransferEventArgs e)
+        {
+            if (((TextBox)sender) == TextBox_TwitchBotUserName)
+            {
+                OptionFlags.TwitchPriorBotName = TextBox_TwitchBotUserName.Text;
+            }
+            else
+            {
+                OptionFlags.TwitchPriorChannelName = TextBox_TwitchChannelUserName.Text;
+            }
+
+            LogWriter.DebugLog("TextBox_TwitchChannelBotNames_TargetUpdated", DebugLogTypes.GUIEvents, "Text box source updated, check Twitch button enable status.");
+#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+            TwitchCheckFocusAsync();
+#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
+        }
     }
 }

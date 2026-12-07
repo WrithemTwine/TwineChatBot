@@ -1,5 +1,4 @@
-﻿using StreamerBotLib.Models.Data;
-using StreamerBotLib.Models.Enums;
+﻿using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Models.Events;
 using StreamerBotLib.Static;
 using StreamerBotLib.Systems;
@@ -70,16 +69,16 @@ namespace StreamerBotLib.Models.Repeat
                  )
             {
                 // TODO: fix repeat command platform - probably setup a new data table for messages across platforms to handle cross-platform repeat commands
-                if (e.Platform == Platform.Twitch)
+                if (e.platform == Platform.Twitch)
                 {
                     LogWriter.DebugLog("RepeatEventOccured", DebugLogTypes.RepeatCommandSystem, $"Perform the repeat command: {e.Command}.");
                     CommandData currCommand = ActionSystem.DataManage.GetCommand(e.Command);
                     OnRepeatEventOccured?.Invoke(this, new TimerCommandsEventArgs()
                     {
-                        Platform = e.Platform,
+                        Platform = e.platform,
                         Message = _actionsystem.ParseCommand(
                                                e.Command,
-                                               new(OptionFlags.TwitchBotUserName, e.Platform),
+                                               new(OptionFlags.TwitchBotUserName, e.platform),
                                                [],
                                                currCommand,
                                                out short multi, true),

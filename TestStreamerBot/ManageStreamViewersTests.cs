@@ -1,6 +1,5 @@
-﻿using StreamerBotLib.Models.Enums;
-using StreamerBotLib.Models.Statistics;
-using StreamerBotLib.Models.Users;
+﻿using StreamerBotLib.Models;
+using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Systems;
 
 namespace TestStreamerBot

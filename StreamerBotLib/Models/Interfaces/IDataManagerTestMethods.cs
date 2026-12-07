@@ -1,6 +1,4 @@
-﻿using StreamerBotLib.Models.Users;
-
-namespace StreamerBotLib.Models.Interfaces
+﻿namespace StreamerBotLib.Models.Interfaces
 {
     public interface IDataManagerTestMethods : IDataManager
     {

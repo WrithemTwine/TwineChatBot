@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace StreamerBotLib.GUI
 {
-    public class GUIAppServices : INotifyPropertyChanged
+    public class GUIAppServices : GUIBotBase, INotifyPropertyChanged
     {
         private string _ADataDir = "";
         public string AppDataDirectory
@@ -27,8 +27,8 @@ namespace StreamerBotLib.GUI
         public GUIAppServices()
         {
             MediaOverlayServer = BotIOController.BotController.OverlayServerBot;
-            //MediaOverlayServer.OnBotStarted += Service_Started;
-            //MediaOverlayServer.OnBotStopped += Service_Stopped;
+            MediaOverlayServer.OnBotStarted += Service_Started;
+            MediaOverlayServer.OnBotStopped += Service_Stopped;
             MediaOverlayServer.ActionQueueChanged += MediaOverlayServer_ActionQueueChanged;
 
             AppDataDirectory = "";
@@ -46,16 +46,16 @@ namespace StreamerBotLib.GUI
             PropertyChanged?.Invoke(this, new(propname));
         }
 
-        //private void Service_Started(object sender, EventArgs e)
-        //{
-        //    IOModule currbot = sender as IOModule;
-        //    BotStarted(new() { Bots = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
-        //}
+        private void Service_Started(object sender, EventArgs e)
+        {
+            IOModule currbot = sender as IOModule;
+            BotStarted(new() { BotName = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
+        }
 
-        //private void Service_Stopped(object sender, EventArgs e)
-        //{
-        //    IOModule currbot = sender as IOModule;
-        //    BotStopped(new() { Bots = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
-        //}
+        private void Service_Stopped(object sender, EventArgs e)
+        {
+            IOModule currbot = sender as IOModule;
+            BotStopped(new() { BotName = currbot.BotClientName, Started = currbot.IsActive == true, Stopped = currbot.IsActive == false });
+        }
     }
 }

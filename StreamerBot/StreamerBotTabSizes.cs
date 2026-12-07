@@ -1,4 +1,4 @@
-﻿using StreamerBotLib.Models.Utiliy;
+﻿using StreamerBotLib.Models;
 using StreamerBotLib.Static;
 
 using System.Windows;

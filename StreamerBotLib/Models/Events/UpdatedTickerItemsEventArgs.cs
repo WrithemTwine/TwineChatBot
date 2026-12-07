@@ -1,6 +1,4 @@
-﻿using StreamerBotLib.Models.Overlay;
-
-namespace StreamerBotLib.Models.Events
+﻿namespace StreamerBotLib.Models.Events
 {
     public class UpdatedTickerItemsEventArgs : EventArgs
     {

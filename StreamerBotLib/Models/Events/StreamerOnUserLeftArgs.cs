@@ -1,8 +1,6 @@
-﻿using StreamerBotLib.Models.Users;
-
-namespace StreamerBotLib.Models.Events
+﻿namespace StreamerBotLib.Models.Events
 {
-    public class StreamerOnUserLeftArgs : BotPlatformEventArgs
+    public class StreamerOnUserLeftArgs : EventArgs
     {
         public LiveUser LiveUser { get; set; }
     }

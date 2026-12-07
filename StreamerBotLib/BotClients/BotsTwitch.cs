@@ -5,13 +5,12 @@ using StreamerBotLib.BotClients.Twitch.EventSubSubscriptionManagers;
 using StreamerBotLib.BotClients.Twitch.TwitchLib.Events.ClipService;
 using StreamerBotLib.BotClients.Twitch.TwitchLib.Events.EventSub;
 using StreamerBotLib.Culture;
+using StreamerBotLib.Models;
 using StreamerBotLib.Models.AdManage;
-using StreamerBotLib.Models.Data;
 using StreamerBotLib.Models.Enums;
 using StreamerBotLib.Models.Events;
 using StreamerBotLib.Models.Interfaces;
 using StreamerBotLib.Models.Schedule;
-using StreamerBotLib.Models.Users;
 using StreamerBotLib.Static;
 using StreamerBotLib.Static.Logger;
 using StreamerBotLib.Systems;
@@ -33,6 +32,7 @@ namespace StreamerBotLib.BotClients
     {
         #region Properties-Events
 
+        public override Platform Platform { get; set; } = Platform.Twitch;
 
         internal static TwitchTokenBot TwitchTokenBot { get; private set; }
 
@@ -109,7 +109,7 @@ namespace StreamerBotLib.BotClients
         /// we need to setup the objects using the tokens.
         /// The token bot now manages the tokens, refreshing the auth mode tokens.
         /// </summary>
-        public async Task InitializeHelix()
+        public static async Task InitializeHelix()
         {
             await TwitchTokenBot.StartBot(); // performs a null check and creates a new api if necessary
         }
@@ -129,8 +129,6 @@ namespace StreamerBotLib.BotClients
         {
             LogWriter.DebugLog(".ctor_BotsTwitch", DebugLogTypes.TwitchBots, "Building all of the Twitch bots.");
 
-            Platform = Platform.Twitch;
-
             StreamLoggerProvider.OnWriteLine += StreamLoggerProvider_OnWriteLine;
 #if USEQUEUELOGGER
 			StatusMessages = new();
@@ -149,9 +147,9 @@ namespace StreamerBotLib.BotClients
 
             ActiveUserThread = false;
 
-            AddBot(TwitchHelixBot);
             AddBot(TwitchBotClipSvc);
             AddBot(TwitchBotLiveMonitorSvc);
+            AddBot(TwitchHelixBot);
             AddBot(TwitchEventSubBot);
             AddBot(TwitchEventSubStreamer);
             AddBot(TwitchBotSendChatClient);
@@ -258,25 +256,6 @@ namespace StreamerBotLib.BotClients
             TwitchTokenBot.StreamerNoScopesAuthCodeExpired += TwitchTokenBot_StreamerNoScopesAuthCodeExpired;
             TwitchTokenBot.StreamerAccessTokenChanged += TwitchTokenBot_StreamerAccessTokenChanged; // just set a flag for the ad thread to read the Ad Schedule
             TwitchTokenBot.StreamerAccessTokenUnChanged += TwitchTokenBot_StreamerAccessTokenChanged; // just set a flag for the ad thread to read the Ad Schedule
-
-
-            // add Failed handler
-            TwitchBotClipSvc.OnBotFailedStart += TwitchBots_OnBotFailedStart;
-            TwitchBotLiveMonitorSvc.OnBotFailedStart += TwitchBots_OnBotFailedStart;
-            TwitchEventSubBot.OnBotFailedStart += TwitchBots_OnBotFailedStart;
-            TwitchEventSubStreamer.OnBotFailedStart += TwitchBots_OnBotFailedStart;
-        }
-
-        private void TwitchBots_OnBotFailedStart(object sender, EventArgs e)
-        {
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = (sender as IOModule).BotClientName,
-                Started = false,
-                Stopped = true,
-                Error = true
-            });
         }
 
         private void TwitchTokenBot_AccessTokensInitialized(object sender, EventArgs e)
@@ -305,49 +284,6 @@ namespace StreamerBotLib.BotClients
                 TwitchBotLiveMonitorSvc.HandlersAdded = true;
             }
         }
-
-        #region GUI common methods
-
-        public void StartAutoBots()
-        {
-            foreach (var bot in OptionFlags.TwitchBotList.Where(x => x.AutoStart))
-            {
-                StartBots(bot.BotName);
-            }
-        }
-
-        public void StartBots(Bots? botname)
-        {
-            if (botname == null)
-            {
-                foreach (var bot in BotsList)
-                {
-                    bot.StartBot();
-                }
-            }
-            else
-            {
-                BotsList.FirstOrDefault(x => x.BotClientName == botname)?.StartBot();
-            }
-        }
-
-        public void StopBots(Bots? botname)
-        {
-            if (botname == null)
-            {
-                foreach (var bot in BotsList)
-                {
-                    bot.StopBot();
-                }
-            }
-            else
-            {
-                BotsList.FirstOrDefault(x => x.BotClientName == botname)?.StopBot();
-            }
-        }
-
-        #endregion
-
 
         #region Started-Stopped EventSub Bots
         private void TwitchEventSubBot_OnInitialBotStartupSubHandlers(object sender, EventArgs e)
@@ -416,14 +352,6 @@ namespace StreamerBotLib.BotClients
                     GetAllFollowers();
                 });
             }
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchEventSubStreamer,
-                Started = true,
-                Stopped = false
-            });
         }
 
         private void TwitchEventSubStreamer_OnBotStopped(object sender, EventArgs e)
@@ -438,28 +366,12 @@ namespace StreamerBotLib.BotClients
                 // if same stream is still active, starting the bot again to grab the stream, the stop time will overwrite the stop time from earlier stopping the EventSub bot
                 InvokeBotEvent(this, BotEvents.TwitchStreamOffline, null);
             }
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchEventSubStreamer,
-                Started = false,
-                Stopped = true
-            });
         }
 
         private void TwitchEventSubBot_OnBotStarted(object sender, EventArgs e)
         {
             LogWriter.DebugLog("TwitchEventSubBot_OnBotStarted", DebugLogTypes.TwitchBots, "EventSub bot is now started.");
             InvokeBotEvent(this, BotEvents.TwitchBotEventSubStarted, null);
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchEventSubBot,
-                Started = true,
-                Stopped = false
-            });
         }
 
         private void TwitchEventSubBot_OnBotStopped(object sender, EventArgs e)
@@ -468,14 +380,6 @@ namespace StreamerBotLib.BotClients
             InvokeBotEvent(this, BotEvents.TwitchBotEventSubStopped, null);
 
             CheckActiveBots();
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchEventSubBot,
-                Started = false,
-                Stopped = true
-            });
         }
 
         //private void TwitchBotEventSubChatClient_OnBotStarted(object sender, EventArgs e)
@@ -755,14 +659,6 @@ namespace StreamerBotLib.BotClients
             LogWriter.DebugLog("TwitchLiveMonitor_OnBotStarted", DebugLogTypes.TwitchBots, "Bot started, registering handles.");
 
             RegisterHandlers();
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchMultiBot,
-                Started = true,
-                Stopped = false
-            });
         }
 
         private void LiveStreamMonitor_OnStreamOnline(object sender, OnStreamOnlineArgs e)
@@ -775,28 +671,11 @@ namespace StreamerBotLib.BotClients
         private void TwitchBotLiveMonitorSvc_OnBotStopped(object sender, EventArgs e)
         {
             CheckActiveBots();
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchMultiBot,
-                Started = false,
-                Stopped = true
-            });
         }
 
         #endregion
 
         #region Twitch Helix Calls
-
-        public bool ConfirmHelixApiObjects()
-        {
-            LogWriter.DebugLog("ConfirmHelixApiObjects", DebugLogTypes.TwitchBots, "Confirming the Helix API objects are constructed and valid.");
-            return
-                TwitchTokenBot.BotHelixApi != null
-                && TwitchTokenBot.StreamerHelixApi != null
-                && TwitchTokenBot.StreamerNoScopesHelixApi != null;
-        }
         //private static Models.LiveUser AddUserId(string s)
         //{
         //    LogWriter.DebugLog("AddUserId", DebugLogTypes.TwitchBots, "Adding user Id to the existing user name.");
@@ -820,12 +699,6 @@ namespace StreamerBotLib.BotClients
             LogWriter.DebugLog("GetUserCategory", DebugLogTypes.TwitchBots, "Performing request to receive a user category.");
 
             return TwitchHelixBot.GetUserGameCategory(UserId: UserId, UserName: UserName);
-        }
-
-        public void GetChannelPoints(string UserName)
-        {
-            LogWriter.DebugLog("GetChannelPoints", DebugLogTypes.GUIBotComs, $"Getting channel points for {UserName}.");
-            _ = TwitchHelixBot.GetUserCustomRewards(UserName: UserName);
         }
 
         public static DateTime GetUserAccountAge(string UserId = null, string UserName = null)
@@ -1340,27 +1213,11 @@ namespace StreamerBotLib.BotClients
             //BulkLoadClips = ThreadManager.CreateThread("TwitchBotClipSvc_OnBotStarted", ProcessClipsAsync);
             //MultiThreadOps.Add(BulkLoadClips);
             //BulkLoadClips.Start();
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchClipBot,
-                Started = true,
-                Stopped = false
-            });
         }
 
         private void TwitchBotClipSvc_OnBotStopped(object sender, EventArgs e)
         {
             CheckActiveBots();
-
-            InvokeBotEvent(this, BotEvents.TwitchBotStatusChanged, new BotStartStopEventArgs()
-            {
-                Platform = Platform.Twitch,
-                Bots = Bots.TwitchClipBot,
-                Started = false,
-                Stopped = true
-            });
         }
 
         public void ClipMonitorServiceOnNewClipFound(object sender, OnNewClipsDetectedArgs e)

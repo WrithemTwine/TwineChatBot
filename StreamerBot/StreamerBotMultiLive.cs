@@ -10,10 +10,6 @@ namespace StreamerBot
     public partial class StreamerBotWindow
     {
         #region MultiLive
-        private const string MultiLiveName = "MultiUserLiveBot";
-        private bool SummarizeChannels = false;
-
-        private event EventHandler<AddNewMultiChannelUserEventArgs> AddMultiLiveFoundUserId;
 
         private void MultiLive_Data_Loaded(object sender, RoutedEventArgs e)
         {
@@ -21,7 +17,7 @@ namespace StreamerBot
 
             // allow edits while bot is active
             (MultiLive_Data.Content as MultiLiveDataGrids).SetIsEnabled(true);
-            (MultiLive_Data.Content as MultiLiveDataGrids).SetHandlers(Settings_LostFocus_Twitch, TB_BotActivityLog_TextChanged);
+            (MultiLive_Data.Content as MultiLiveDataGrids).SetHandlers(Settings_LostFocus, TB_BotActivityLog_TextChanged);
             (MultiLive_Data.Content as MultiLiveDataGrids).SummarizeChannels += StreamerBotWindow_SummarizeChannels;
             (MultiLive_Data.Content as MultiLiveDataGrids).FindMultiChannelUserId += StreamerBotWindow_FindMultiChannelUserId;
             (MultiLive_Data.Content as MultiLiveDataGrids).AddNewMultiChannelUser += StreamerBotWindow_AddNewMultiChannelUser;
@@ -48,6 +44,10 @@ namespace StreamerBot
         }
 #endif
 
+        private const string MultiLiveName = "MultiUserLiveBot";
+
+        private event EventHandler<AddNewMultiChannelUserEventArgs> AddMultiLiveFoundUserId;
+
         private void StreamerBotWindow_AddNewMultiChannelUser(object sender, AddNewMultiChannelUserEventArgs e)
         {
             Controller.AddNewMonitorChannel([e.LiveUser]);
@@ -58,6 +58,8 @@ namespace StreamerBot
             e.LiveUser.UserId = BotController.GetMultiChannelUserId(e.LiveUser.UserName);
             AddMultiLiveFoundUserId?.Invoke(this, new(e.LiveUser));
         }
+
+        private bool SummarizeChannels = false;
 
         private void StreamerBotWindow_SummarizeChannels(object sender, MultiLiveSummarizeEventArgs e)
         {
@@ -70,7 +72,5 @@ namespace StreamerBot
         }
 
         #endregion
-
-
     }
 }

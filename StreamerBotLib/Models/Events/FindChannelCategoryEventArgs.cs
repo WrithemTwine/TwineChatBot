@@ -1,6 +1,6 @@
 ﻿namespace StreamerBotLib.Models.Events
 {
-    public class FindChannelCategoryEventArgs : BotPlatformEventArgs
+    public class FindChannelCategoryEventArgs : EventArgs
     {
         public string GameName { get; set; }
         public string GameId { get; set; }

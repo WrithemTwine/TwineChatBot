@@ -4,7 +4,6 @@
     {
         BotAccount,
         StreamerAccount,
-        StreamerNoScopes,
-        Service
+        StreamerNoScopes
     }
 }

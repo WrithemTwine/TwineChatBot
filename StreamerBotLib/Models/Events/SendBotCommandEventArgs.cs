@@ -1,8 +1,6 @@
-﻿using StreamerBotLib.Models.Data;
-
-namespace StreamerBotLib.Models.Events
+﻿namespace StreamerBotLib.Models.Events
 {
-    public class SendBotCommandEventArgs : BotPlatformEventArgs
+    public class SendBotCommandEventArgs : EventArgs
     {
         public CmdMessage CmdMessage { get; set; }
     }

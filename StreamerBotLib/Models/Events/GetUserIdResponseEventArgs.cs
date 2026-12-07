@@ -1,6 +1,6 @@
 ﻿namespace StreamerBotLib.Models.Events
 {
-    public class GetUserIdResponseEventArgs : BotPlatformEventArgs
+    public class GetUserIdResponseEventArgs : EventArgs
     {
         public string UserId { get; set; }
     }
